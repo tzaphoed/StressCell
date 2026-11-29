@@ -151,6 +151,10 @@ Dauerbetrieb mit <b>[CONTINUOUS] [ENTER]</b>, beenden mit [SINGLE]. StressCell b
 <table>
   <tr><th class="cb">✓</th><th style="width:38%">Prüfen</th><th>Wie</th></tr>
   <tr><td class="cb">☐</td><td>Misst die Brücke von Hand?</td><td>[SINGLE] drücken, Wert ablesen. Kommt nichts oder „EXCESS NOISE“: Kabel zum Kraftsensor (gelb an HIGH, schwarz an LOW, kein Schalter).</td></tr>
+  <tr><td class="cb">☐</td><td>Anzeige <b>„L to Gnd Short“</b> (Fehler 12)</td><td>„The impedance between the LOW terminal and ground is too small“ (B-5).
+      Der Innenleiter der LOW-Leitung (schwarzes Band) hat Kontakt zu Masse. Prüfen mit dem <b>Multimeter</b> (kein Isolationsmessgerät mit 500 V: das kann den Sensor zerstören),
+      beide Koax an der AH abgezogen: LOW-Innenleiter gegen LOW-Schirm, gegen Kryostat, gegen blau/weiß: überall <b>offen</b>. Dasselbe für HIGH. HIGH gegen LOW: offen (der Sensor ist ein Kondensator).
+      Ist etwas niederohmig: Stecker für Stecker auftrennen (AH-Kabel, Probenkopf, Zelle), bis der Kurzschluss verschwindet. Ohne Kabel an der AH darf die Meldung nicht kommen.</td></tr>
   <tr><td class="cb">☐</td><td>GPIB-Adresse ansehen</td><td><b>[SHOW] [FUNC] [GPIB] [ENTER]</b>, mit ⇩ weiterblättern. ADDRESS muss <b>28</b> sein (Werkseinstellung 28,28), ADDRMODE <b>PRI_ONLY</b> (A-49).</td></tr>
   <tr><td class="cb">☐</td><td>Adresse ändern (nur wenn nötig)</td><td><b>[FUNC] [SELECT] [GPIB] [ADDRESS] 2 8 [ENTER]</b>. Dauerhaft speichern: <b>[STORE] [GPIB] [USERPON] [ENTER]</b> (S. 6-2).</td></tr>
   <tr><td class="cb">☐</td><td>Gerätecheck mit der neuen Version</td><td>Bei „capacitance: ah2700a“ muss <span class="mono">ok identify: ANDEEN-HAGERLING,AH2700A,…</span> stehen.
