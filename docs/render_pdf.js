@@ -7,6 +7,7 @@ const jobs = [
   ['handbuch/handbuch.html', 'StressCell_Handbuch.pdf', 'StressCell Handbuch'],
   ['geraeteauswahl/geraeteauswahl.html', 'FC100_Geraeteauswahl.pdf', 'FC100 Geräteauswahl'],
   ['inbetriebnahme/inbetriebnahme.html', 'StressCell_Inbetriebnahme.pdf', 'StressCell Inbetriebnahme'],
+  ['fehlersuche/overload.html', 'StressCell_Fehlersuche_Overload.pdf', 'Fehlersuche Overload und AH'],
 ]
 
 ;(async () => {

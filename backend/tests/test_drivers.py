@@ -297,3 +297,29 @@ def test_slew_raster_is_tolerated():
     real = io.query
     io.query = lambda c: "1.004" if c.endswith("SLEW?") else real(c)
     RP100(io).set_slew("tension", 1.0)
+
+
+def test_ah_reply_with_dissipation_and_exponent():
+    r = AHBridge.parse("C= 1.31220E+00 PF D= 2.1E-05    V= 1.00 V")
+    assert r["C_pF"] == pytest.approx(1.3122) and r["loss"] == pytest.approx(2.1e-5) and r["V_exc"] == 1.0
+
+
+def test_ah_read_falls_back_and_remembers_the_command():
+    class IO(Rec):
+        def query(self, c):
+            self.log.append(c)
+            if c == "SINGLE":
+                raise IOError("timeout")
+            return "C= 1.312 PF L= 0.0001 NS V= 1.0 V"
+
+    io = IO()
+    ah = AHBridge(io, "2700A")
+    assert ah.read()["C_pF"] == 1.312 and io.log == ["SINGLE", "Q"]
+    ah.read()
+    assert io.log[-1] == "Q" and io.log.count("SINGLE") == 1     # danach nur noch der funktionierende Befehl
+
+
+def test_ah_read_reports_what_came_back():
+    io = Rec("ERROR 12")
+    with pytest.raises(IOError, match="ERROR 12"):
+        AHBridge(io, "2700A").read()

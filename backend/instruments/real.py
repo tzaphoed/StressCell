@@ -205,12 +205,16 @@ class Keithley2400Pair(PiezoSupply):
 class AHBridge(CapacitanceMeter):
     """Andeen-Hagerling 2550A (1 kHz fest) oder 2700A (50 Hz bis 20 kHz)."""
 
-    _rx = re.compile(r"C=\s*(-?[0-9.]+)\s*PF\s+L=\s*(-?[0-9.]+)\s*([A-Z]+)\s+V=\s*(-?[0-9.]+)\s*V")
+    _num = r"(-?[0-9.]+(?:E[+-]?[0-9]+)?)"
+    # Verlust je nach UNITS als L= (nS, GO, ...), D= (Verlustfaktor) oder R= / G=: Buchstabe egal
+    _rx = re.compile(r"C=\s*" + _num + r"\s*PF\s+[A-Z]=\s*" + _num + r"\s*([A-Z]*)\s+V=\s*" + _num + r"\s*V", re.I)
+    READ_CMDS = ("SINGLE", "Q")     # SINGLE: eine Messung auslösen und Ergebnis senden. Q: ältere Firmware
 
     def __init__(self, io, model="2550A", average=None):
         self.io = io
         self.model = model
         self.average = average            # AVERAGE 0..15: Mittelungszeit, None = am Gerät lassen
+        self._cmd = None                  # der Lesebefehl, auf den das Gerät geantwortet hat
 
     def identify(self):
         return f"AH{self.model}"
@@ -234,7 +238,18 @@ class AHBridge(CapacitanceMeter):
         return {"C_pF": float(m[1]), "loss": float(m[2]), "loss_unit": m[3], "V_exc": float(m[4])}
 
     def read(self):
-        return self.parse(self.io.query("Q"))
+        if self._cmd:
+            return self.parse(self.io.query(self._cmd))
+        errors = []
+        for cmd in self.READ_CMDS:
+            try:
+                r = self.parse(self.io.query(cmd))
+            except Exception as e:
+                errors.append(f"{cmd}: {type(e).__name__}: {e}")
+                continue
+            self._cmd = cmd
+            return r
+        raise IOError("AH gives no measurement. " + " | ".join(errors))
 
     def close(self):
         self.io.close()

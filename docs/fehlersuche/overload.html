@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Overload und AH Fehlersuche</title>
+<style>
+  @page { size: A4; margin: 15mm 14mm 16mm 14mm; }
+  :root { --ink: #1d232a; --mute: #5b6670; --line: #cfd6dc; --soft: #f2f5f7; --accent: #1f5f8b; --warn: #a3471c; --ok: #2c6e3f; }
+  * { box-sizing: border-box; }
+  body { font-family: "Inter", "DejaVu Sans", Arial, sans-serif; color: var(--ink); font-size: 9.3pt; line-height: 1.42; margin: 0; background: #fff; }
+  h1 { font-size: 19pt; margin: 0 0 4pt; color: var(--accent); }
+  h2 { font-size: 13pt; color: var(--accent); border-bottom: 1.5pt solid var(--accent); padding-bottom: 2pt; margin: 14pt 0 6pt; break-after: avoid; }
+  h2.page { break-before: page; margin-top: 0; }
+  h3 { font-size: 10.3pt; margin: 8pt 0 3pt; break-after: avoid; }
+  p { margin: 3pt 0 5pt; }
+  .sub { color: var(--mute); margin-bottom: 8pt; }
+  table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; }
+  th, td { border: 0.6pt solid var(--line); padding: 3pt 5pt; vertical-align: top; text-align: left; }
+  th { background: var(--soft); font-weight: 600; }
+  tr { break-inside: avoid; }
+  td.cb { width: 16pt; text-align: center; font-size: 11pt; }
+  .mono { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 8.3pt; }
+  .box { border: 0.8pt solid var(--line); border-left: 3pt solid var(--accent); background: var(--soft); padding: 5pt 8pt; margin: 6pt 0 8pt; break-inside: avoid; }
+  .warn { border-left-color: var(--warn); background: #fbf1ec; }
+  .box h4 { margin: 0 0 2pt; font-size: 9.5pt; }
+  .test { border: 0.8pt solid var(--line); border-radius: 3pt; padding: 5pt 8pt 4pt; margin: 6pt 0; break-inside: avoid; }
+  .test h3 { margin-top: 0; }
+  .num { display: inline-block; background: var(--accent); color: #fff; border-radius: 3pt; padding: 0 5pt; font-size: 8.5pt; margin-right: 4pt; }
+  .fill { display: inline-block; min-width: 120pt; border-bottom: 0.7pt solid var(--mute); height: 11pt; }
+  .res { margin-top: 3pt; color: var(--mute); }
+  ul { margin: 2pt 0 4pt; padding-left: 14pt; }
+  li { margin: 1pt 0; }
+</style>
+</head>
+<body>
+
+<h1>Overload an den Lock-ins beseitigen</h1>
+<p class="sub">SR830 #1 und #2 zeigen OVLD bei Signal Input und Sensitivity. Dazu: AH 2700A liefert im Gerätecheck keine Messwerte.
+Zum Ausdrucken, abhaken und Ergebnisse eintragen.</p>
+
+<div class="box">
+  <h4>Was die beiden Lampen bedeuten</h4>
+  <ul>
+    <li><b>OVLD bei Signal Input:</b> Der Eingangsverstärker ist übersteuert. Zählt das <b>ganze</b> Signal: Gleichspannung, 50 Hz, 1 kHz, Hochfrequenz.</li>
+    <li><b>OVLD bei Sensitivity:</b> Das Signal bei der Messfrequenz f ist größer als der eingestellte Messbereich.</li>
+    <li>Beide Lock-ins hängen über das BNC-T am selben SR560-Ausgang. Sie übersteuern deshalb gemeinsam. Die Ursache liegt <b>vor</b> den Lock-ins oder in einer Einstellung, die an beiden gleich falsch ist.</li>
+  </ul>
+</div>
+
+<div class="box warn">
+  <h4>Was eigentlich ankommen sollte</h4>
+  <p>Am SR830 (nach SR560 mit Gain 5): bei AC aus <b>wenige 10 nV</b>, bei AC an (0,5 V Spitze) <b>etwa 0,1 bis 1 µV</b>.
+  Ein Messbereich von <b>1 bis 10 µV</b> darf also nicht übersteuern. Alles, was größer ist, ist eine Störung oder eine falsche Einstellung.
+  Auf dem Oszilloskop ist das Thermoelement-Signal <b>nie</b> zu sehen: Dort sieht man nur Rauschen, das ist normal.</p>
+</div>
+
+<h2>1 Grundeinstellung, an beiden SR830 gleich</h2>
+<table>
+  <tr><th class="cb">✓</th><th style="width:28%">Einstellung</th><th style="width:22%">Wert</th><th>Warum</th></tr>
+  <tr><td class="cb">☐</td><td>Input</td><td><b>A</b></td><td>Nicht A−B, und vor allem <b>nicht I (10⁶) oder I (10⁸)</b>: Der Stromeingang übersteuert mit einem Spannungssignal sofort.</td></tr>
+  <tr><td class="cb">☐</td><td>Shield (Ground)</td><td><b>Float</b></td><td>keine zusätzliche Masseverbindung über den Eingang</td></tr>
+  <tr><td class="cb">☐</td><td>Coupling</td><td><b>AC</b></td><td>blockt Gleichspannungs-Offsets. Ab etwa 5 Hz ohne Nachteil (Phasenfehler unter 2°, und konstant).</td></tr>
+  <tr><td class="cb">☐</td><td>Reserve</td><td><b>High Reserve</b></td><td>verträgt große Störungen weit weg von f, ohne zu übersteuern</td></tr>
+  <tr><td class="cb">☐</td><td>Sensitivity</td><td>zum Start <b>1 V</b></td><td>dann schrittweise kleiner, siehe Test 2</td></tr>
+  <tr><td class="cb">☐</td><td>Time constant / Slope</td><td><b>1 s</b>, <b>24 dB/oct</b></td><td></td></tr>
+  <tr><td class="cb">☐</td><td>Sync filter</td><td><b>an</b> (unter 200 Hz)</td><td></td></tr>
+  <tr><td class="cb">☐</td><td>Line notch</td><td><b>aus</b></td><td>dreht die Phase nahe 50 / 100 Hz</td></tr>
+  <tr><td class="cb">☐</td><td>Offset / Expand (beide Kanäle)</td><td><b>aus</b>, Expand ×1</td><td>Expand kann allein schon Overload anzeigen</td></tr>
+  <tr><td class="cb">☐</td><td>Frequenz</td><td>z. B. <b>13 Hz</b></td><td>weg von 50, 100 Hz und 1 kHz (AH)</td></tr>
+  <tr><td class="cb">☐</td><td>SR830 #2: Reference</td><td>extern, „UNLK“ aus</td><td>leuchtet UNLK, kommt die Referenz (TTL OUT von #1) nicht an</td></tr>
+</table>
+
+<h3>SR560</h3>
+<table>
+  <tr><th class="cb">✓</th><th style="width:28%">Einstellung</th><th style="width:22%">Wert</th><th>Warum</th></tr>
+  <tr><td class="cb">☐</td><td>Stromversorgung</td><td><b>Akku</b>, Netzkabel ab</td><td>Akku voll? Mit fast leerem Akku liefert der SR560 Unsinn.</td></tr>
+  <tr><td class="cb">☐</td><td>Source</td><td><b>A</b></td><td>ein BNC vom Thermoelement</td></tr>
+  <tr><td class="cb">☐</td><td>Coupling</td><td><b>AC</b> zum Testen, später DC</td><td>AC blockt Gleichspannung vom Thermoelement-Kreis</td></tr>
+  <tr><td class="cb">☐</td><td>Filter</td><td><b>Tiefpass 12 dB/oct, 300 Hz</b> zum Testen</td><td>schneidet 1 kHz (AH) und Hochfrequenz weg. Später für die Messung: Grenze ≥ 10 × f.</td></tr>
+  <tr><td class="cb">☐</td><td>Gain / Gain mode</td><td><b>5</b>, Low Noise</td><td>gleich <span class="mono">[ac] preamp_gain = 5</span></td></tr>
+  <tr><td class="cb">☐</td><td>Overload-LED am SR560</td><td>aus</td><td>Leuchtet sie, kommt das Problem schon vor den Lock-ins</td></tr>
+</table>
+
+<h2 class="page">2 Tests der Reihe nach</h2>
+<p>Erst den nächsten Test, wenn der vorige nichts gefunden hat. Ergebnis jeweils eintragen. AC aus, StressCell geschlossen (sonst stellt die Software den SR830 um).</p>
+
+<div class="test"><h3><span class="num">T1</span>Lock-in ohne Signal</h3>
+<p>BNC am Eingang A von SR830 #1 abziehen (das T mit). Leuchtet OVLD immer noch?</p>
+<ul><li><b>Ja:</b> Einstellung am SR830 (Input auf I? Expand?). Tabelle 1 nochmal durchgehen. Gleiches an #2.</li>
+<li><b>Nein:</b> weiter mit T2.</li></ul>
+<p class="res">Ergebnis: <span class="fill"></span></p></div>
+
+<div class="test"><h3><span class="num">T2</span>Wie groß ist das Signal wirklich?</h3>
+<p>SR560-Ausgang wieder an SR830 #1. Sensitivity bei 1 V beginnen und schrittweise kleiner stellen, bis OVLD kommt. Einen Schritt zurück. Diesen Messbereich notieren, dazu R.</p>
+<ul><li><b>≤ 10 µV ohne OVLD:</b> alles in Ordnung, es war nur die Einstellung.</li>
+<li><b>mV-Bereich nötig:</b> Störung auf der Leitung, weiter mit T3.</li>
+<li><b>OVLD schon bei 1 V:</b> der SR560 liefert Unsinn: Akku, Einstellungen, Overload-LED am SR560 prüfen.</li></ul>
+<p class="res">Kleinster Messbereich ohne OVLD: <span class="fill"></span> &nbsp; R = <span class="fill"></span></p></div>
+
+<div class="test"><h3><span class="num">T3</span>Kommt es über das Thermoelement-Kabel?</h3>
+<p>Thermoelement-BNC am SR560 abziehen, <b>Kurzschlusskappe</b> auf SR560 Eingang A.</p>
+<ul><li><b>OVLD weg:</b> Die Störung kommt über das Thermoelement. Weiter mit T4 und T5.</li>
+<li><b>OVLD bleibt:</b> Es kommt vom SR560 oder der Verbindung SR560 → SR830. Kabel tauschen, SR560 prüfen.</li></ul>
+<p class="res">Ergebnis: <span class="fill"></span></p></div>
+
+<div class="test"><h3><span class="num">T4</span>Thermoelement elektrisch prüfen</h3>
+<p>BNC abgezogen, Multimeter (Widerstand):</p>
+<ul><li>Innenleiter gegen Schirm: <b>0,1 bis einige kΩ</b> (das hast du schon gemessen: in Ordnung).</li>
+<li><b>Innenleiter gegen Kryostat-Gehäuse</b> und <b>Schirm gegen Kryostat-Gehäuse</b>: beide <b>über 10 MΩ</b>.
+Ist einer davon niederohmig, berührt das Thermoelement die Probe oder die Zelle. Dann hängt der Thermoelement-Kreis an der Masse,
+und die Spannungen von Zelle, Piezos und Erdschleifen landen direkt im Signal. Das ist die häufigste Ursache für großen Overload.</li></ul>
+<p class="res">Innenleiter–Kryostat: <span class="fill"></span> &nbsp; Schirm–Kryostat: <span class="fill"></span></p></div>
+
+<div class="test"><h3><span class="num">T5</span>Welche Frequenz hat die Störung?</h3>
+<p>Thermoelement wieder dran. Oszilloskop an <b>SR560 OUTPUT</b>, DC-gekoppelt. <b>Achtung:</b> Die Masseklemme des Oszilloskops erdet dabei den sonst schwebenden SR560.
+Für diesen Test kurz in Ordnung, aber danach wieder abnehmen.</p>
+<table>
+  <tr><th style="width:32%">Was du siehst</th><th>Ursache und Abhilfe</th></tr>
+  <tr><td>großer Gleichanteil</td><td>Offset im Thermoelement-Kreis: SR560 und SR830 auf AC-Kopplung</td></tr>
+  <tr><td>50 Hz oder 100 Hz</td><td>Masseschleife: Erdverbindungen einzeln lösen (blau, weiß, Oszilloskop), alle Geräte an eine Steckdosenleiste</td></tr>
+  <tr><td>1 kHz</td><td>Übersprechen der AH: AH-Koax testweise abziehen. Abhilfe: <span class="mono">[capacitance] excitation_Vrms = 0.25</span>, Tiefpass am SR560</td></tr>
+  <tr><td>Frequenz von SINE OUT</td><td>Übersprechen der Anregung: BNC an SINE OUT ziehen (auch „AC aus“ gibt noch 4 mV aus)</td></tr>
+  <tr><td>Hochfrequenz, Spikes</td><td>Einstreuung: Tiefpass am SR560 (300 Hz), Kabel kurz und weg von Netzteilen und Monitor</td></tr>
+</table>
+<p class="res">Gesehen: <span class="fill"></span> &nbsp; Amplitude: <span class="fill"></span></p></div>
+
+<div class="test"><h3><span class="num">T6</span>Quellen einzeln abschalten</h3>
+<p>Am SR830 mit dem kleinsten Messbereich aus T2 beobachten, ob OVLD verschwindet, wenn du nacheinander:</p>
+<table>
+  <tr><th class="cb">✓</th><th>abschaltest</th><th style="width:35%">OVLD danach</th></tr>
+  <tr><td class="cb">☐</td><td>AH-Koax am Kraftsensor abziehen</td><td></td></tr>
+  <tr><td class="cb">☐</td><td>BNC an SINE OUT ziehen</td><td></td></tr>
+  <tr><td class="cb">☐</td><td>Keithley-Ausgang aus (Taste OUTPUT)</td><td></td></tr>
+  <tr><td class="cb">☐</td><td>Oszilloskop-Tastkopf am Zugstapel abnehmen</td><td></td></tr>
+  <tr><td class="cb">☐</td><td>Verbindung blau/weiß zur Erde kurz lösen (nur bei 0 V und Ausgängen aus!)</td><td></td></tr>
+</table></div>
+
+<h2 class="page">3 AH 2700A liefert keine Messwerte</h2>
+<p>Im Gerätecheck kamen drei FAIL bei „read“, die Verbindung stand. Die neue Version (Release-Download) probiert jetzt zwei Lesebefehle
+(<span class="mono">SINGLE</span> und <span class="mono">Q</span>) und schreibt bei einem Fehler genau hin, was die AH geantwortet hat. Zuerst die neue Version holen und den Check wiederholen.</p>
+
+<table>
+  <tr><th class="cb">✓</th><th style="width:38%">Prüfen</th><th>Was es bedeutet</th></tr>
+  <tr><td class="cb">☐</td><td>Zeigt die AH an der Front einen Kapazitätswert (um 1,31 pF)?</td><td>Nein, oder „EXCESS NOISE“: Kabel zum Kraftsensor prüfen (gelb an High, schwarz an Low, kein Schalter dazwischen).</td></tr>
+  <tr><td class="cb">☐</td><td>Im Check unter [VISA] erscheint <span class="mono">GPIB0::28::INSTR</span>?</td><td>Nein: Adresse an der AH ist eine andere, oder die AH steht auf der seriellen Schnittstelle statt GPIB. Im AH-Handbuch, Kapitel zur Fernsteuerung, nachsehen.</td></tr>
+  <tr><td class="cb">☐</td><td>Text der FAIL-Zeile mit <b>Timeout</b></td><td>Die AH antwortet nicht auf den Lesebefehl. Adresse/Schnittstelle wie oben, oder ein Abschlusszeichen (Terminator) an der AH ungewöhnlich eingestellt.</td></tr>
+  <tr><td class="cb">☐</td><td>Text der FAIL-Zeile mit <b>reply not understood</b></td><td>Die AH antwortet, aber in einem anderen Format. Den Text dahinter abschreiben und schicken, dann passe ich die Software an.</td></tr>
+</table>
+
+<h2>4 Was du mir schicken solltest</h2>
+<table>
+  <tr><th style="width:45%">Was</th><th>Ergebnis</th></tr>
+  <tr><td>T1: OVLD ohne Signal?</td><td></td></tr>
+  <tr><td>T2: kleinster Messbereich ohne OVLD, R</td><td></td></tr>
+  <tr><td>T3: OVLD mit Kurzschlusskappe an SR560?</td><td></td></tr>
+  <tr><td>T4: Innenleiter / Schirm gegen Kryostat</td><td></td></tr>
+  <tr><td>T5: Frequenz und Amplitude am SR560-Ausgang</td><td></td></tr>
+  <tr><td>T6: welche Abschaltung hilft?</td><td></td></tr>
+  <tr><td>AH: die komplette FAIL-Zeile aus <span class="mono">logs\instrument_check_*.txt</span></td><td></td></tr>
+</table>
+
+</body>
+</html>
