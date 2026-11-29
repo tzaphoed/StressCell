@@ -140,18 +140,18 @@ Für diesen Test kurz in Ordnung, aber danach wieder abnehmen.</p>
 
 <div class="box"><h4>CAL INVALID blinkt nach dem Einschalten: normal</h4>
 <p>„The CAL INVALID status indicator blinks on and off if the oven temperature goes out of range. Blinking normally occurs for about
-<b>15 minutes</b> after the bridge is first powered on“ (S. 2-3). Messen geht trotzdem, nur ist die Kalibrierung währenddessen ungenau.
+<b>15 minutes</b> after the bridge is first powered on“ (S. 2-2). Messen geht trotzdem, nur ist die Kalibrierung währenddessen ungenau.
 Erst wenn die Lampe <b>nie</b> ausgeht, ist der Ofen oder seine Regelung defekt (Tabelle 11-2).</p></div>
 
 <div class="box warn"><h4>Display zeigt keinen Messwert</h4>
 <p>Nach dem Einschalten erscheint kurz „digital testpass“, dann wartet die Brücke. Sie misst nur auf Anforderung. Taste <b>[SINGLE]</b>:
-Es erscheint „bUsy“, danach der Wert (S. 2-6). Ohne angeschlossenen Sensor zeigt sie ungefähr 0 pF, mit Sensor um <b>1,31 pF</b>.
+Es erscheint „bUsy“, danach der Wert (S. 2-8). Ohne angeschlossenen Sensor zeigt sie ungefähr 0 pF, mit Sensor um <b>1,31 pF</b>.
 Dauerbetrieb mit <b>[CONTINUOUS] [ENTER]</b>, beenden mit [SINGLE]. StressCell braucht den Dauerbetrieb nicht, es löst jede Messung selbst aus.</p></div>
 
 <table>
   <tr><th class="cb">✓</th><th style="width:38%">Prüfen</th><th>Wie</th></tr>
   <tr><td class="cb">☐</td><td>Misst die Brücke von Hand?</td><td>[SINGLE] drücken, Wert ablesen. Kommt nichts oder „EXCESS NOISE“: Kabel zum Kraftsensor (gelb an HIGH, schwarz an LOW, kein Schalter).</td></tr>
-  <tr><td class="cb">☐</td><td>GPIB-Adresse ansehen</td><td><b>[SHOW] [FUNC] [GPIB] [ENTER]</b>, mit ⇩ weiterblättern. ADDRESS muss <b>28</b> sein (Werkseinstellung 28,28), ADDRMODE <b>PRI_ONLY</b> (A-48).</td></tr>
+  <tr><td class="cb">☐</td><td>GPIB-Adresse ansehen</td><td><b>[SHOW] [FUNC] [GPIB] [ENTER]</b>, mit ⇩ weiterblättern. ADDRESS muss <b>28</b> sein (Werkseinstellung 28,28), ADDRMODE <b>PRI_ONLY</b> (A-49).</td></tr>
   <tr><td class="cb">☐</td><td>Adresse ändern (nur wenn nötig)</td><td><b>[FUNC] [SELECT] [GPIB] [ADDRESS] 2 8 [ENTER]</b>. Dauerhaft speichern: <b>[STORE] [GPIB] [USERPON] [ENTER]</b> (S. 6-2).</td></tr>
   <tr><td class="cb">☐</td><td>Gerätecheck mit der neuen Version</td><td>Bei „capacitance: ah2700a“ muss <span class="mono">ok identify: ANDEEN-HAGERLING,AH2700A,…</span> stehen.
       Dann bei „read“ drei Werte um 1,31 pF. Während eines Lesebefehls muss die AH an der Front „bUsy“ und dann den Wert zeigen.</td></tr>
