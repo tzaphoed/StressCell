@@ -136,12 +136,18 @@ Für diesen Test kurz in Ordnung, aber danach wieder abnehmen.</p>
 </table></div>
 
 <h2 class="page">3 AH 2700A liefert keine Messwerte</h2>
-<p>Im Gerätecheck kamen drei FAIL bei „read“, die Verbindung stand. Die neue Version (Release-Download) probiert jetzt zwei Lesebefehle
-(<span class="mono">SINGLE</span> und <span class="mono">Q</span>) und schreibt bei einem Fehler genau hin, was die AH geantwortet hat. Zuerst die neue Version holen und den Check wiederholen.</p>
+<p>Im Gerätecheck kamen drei FAIL bei „read“. <b>Dass die Verbindung stand, war ein Irrtum der alten Version:</b> Sie hat die AH beim „identify“ gar nicht gefragt.
+Die neue Version (Release-Download) fragt <span class="mono">*IDN?</span>, probiert zum Lesen <span class="mono">Q</span> und <span class="mono">SINGLE</span> und schreibt bei einem Fehler hin,
+was die AH geantwortet hat. Zuerst die neue Version holen und den Check wiederholen.</p>
+<div class="box warn"><h4>Display zeigt keinen Messwert</h4>
+<p>Die AH misst nur, wenn sie ausgelöst wird oder im Dauerbetrieb läuft. Taste <b>SINGLE</b> an der Front drücken: Nach etwa einer Sekunde muss ein Wert um <b>1,31 pF</b> erscheinen.
+Kommt nichts oder „EXCESS NOISE“: Kabel zum Kraftsensor. Ist das Display ganz dunkel: Netz, Sicherung, Einschalttest.
+Den Dauerbetrieb braucht StressCell nicht, die Software löst jede Messung selbst aus.</p></div>
 
 <table>
   <tr><th class="cb">✓</th><th style="width:38%">Prüfen</th><th>Was es bedeutet</th></tr>
   <tr><td class="cb">☐</td><td>Zeigt die AH an der Front einen Kapazitätswert (um 1,31 pF)?</td><td>Nein, oder „EXCESS NOISE“: Kabel zum Kraftsensor prüfen (gelb an High, schwarz an Low, kein Schalter dazwischen).</td></tr>
+  <tr><td class="cb">☐</td><td>Im Check bei „capacitance: ah2700a“ steht <span class="mono">ok identify: ANDEEN-HAGERLING,AH2700A,…</span>?</td><td>Ja: GPIB funktioniert, das Problem liegt beim Messen (Display, Kabel). Nein (Timeout): die AH antwortet über GPIB gar nicht, weiter mit der nächsten Zeile.</td></tr>
   <tr><td class="cb">☐</td><td>Im Check unter [VISA] erscheint <span class="mono">GPIB0::28::INSTR</span>?</td><td>Nein: Adresse an der AH ist eine andere, oder die AH steht auf der seriellen Schnittstelle statt GPIB. Im AH-Handbuch, Kapitel zur Fernsteuerung, nachsehen.</td></tr>
   <tr><td class="cb">☐</td><td>Text der FAIL-Zeile mit <b>Timeout</b></td><td>Die AH antwortet nicht auf den Lesebefehl. Adresse/Schnittstelle wie oben, oder ein Abschlusszeichen (Terminator) an der AH ungewöhnlich eingestellt.</td></tr>
   <tr><td class="cb">☐</td><td>Text der FAIL-Zeile mit <b>reply not understood</b></td><td>Die AH antwortet, aber in einem anderen Format. Den Text dahinter abschreiben und schicken, dann passe ich die Software an.</td></tr>

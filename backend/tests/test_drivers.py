@@ -308,18 +308,25 @@ def test_ah_read_falls_back_and_remembers_the_command():
     class IO(Rec):
         def query(self, c):
             self.log.append(c)
-            if c == "SINGLE":
+            if c == "Q":
                 raise IOError("timeout")
             return "C= 1.312 PF L= 0.0001 NS V= 1.0 V"
 
     io = IO()
     ah = AHBridge(io, "2700A")
-    assert ah.read()["C_pF"] == 1.312 and io.log == ["SINGLE", "Q"]
+    assert ah.read()["C_pF"] == 1.312 and io.log == ["Q", "SINGLE"]
     ah.read()
-    assert io.log[-1] == "Q" and io.log.count("SINGLE") == 1     # danach nur noch der funktionierende Befehl
+    assert io.log[-1] == "SINGLE" and io.log.count("Q") == 1     # danach nur noch der funktionierende Befehl
 
 
 def test_ah_read_reports_what_came_back():
     io = Rec("ERROR 12")
     with pytest.raises(IOError, match="ERROR 12"):
         AHBridge(io, "2700A").read()
+
+
+def test_ah2700_identify_asks_the_device():
+    io = Rec("ANDEEN-HAGERLING,AH2700A,00123,1.0")
+    assert AHBridge(io, "2700A").identify().startswith("ANDEEN") and io.log == ["*IDN?"]
+    io = Rec()
+    assert "no identification" in AHBridge(io, "2550A").identify() and io.log == []

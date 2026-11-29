@@ -208,7 +208,7 @@ class AHBridge(CapacitanceMeter):
     _num = r"(-?[0-9.]+(?:E[+-]?[0-9]+)?)"
     # Verlust je nach UNITS als L= (nS, GO, ...), D= (Verlustfaktor) oder R= / G=: Buchstabe egal
     _rx = re.compile(r"C=\s*" + _num + r"\s*PF\s+[A-Z]=\s*" + _num + r"\s*([A-Z]*)\s+V=\s*" + _num + r"\s*V", re.I)
-    READ_CMDS = ("SINGLE", "Q")     # SINGLE: eine Messung auslösen und Ergebnis senden. Q: ältere Firmware
+    READ_CMDS = ("Q", "SINGLE")     # Q wie in pymeasure (AH2500A/AH2700A), SINGLE als Ersatz
 
     def __init__(self, io, model="2550A", average=None):
         self.io = io
@@ -217,7 +217,11 @@ class AHBridge(CapacitanceMeter):
         self._cmd = None                  # der Lesebefehl, auf den das Gerät geantwortet hat
 
     def identify(self):
-        return f"AH{self.model}"
+        """2700A: echte Abfrage (*IDN?), damit der Gerätecheck die Verbindung wirklich prüft.
+        Die 2500A/2550A kennen *IDN? nicht."""
+        if self.model == "2700A":
+            return self.io.query("*IDN?")
+        return f"AH{self.model} (no identification query)"
 
     def configure(self, frequency_Hz, excitation_Vrms):
         if self.model == "2700A":
