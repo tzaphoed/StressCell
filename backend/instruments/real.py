@@ -224,13 +224,16 @@ class AHBridge(CapacitanceMeter):
     READ_CMDS = ("SINGLE", "Q")
     FIELDS = "FIELD OFF,ON,9,9,ON,OFF"   # Sample aus, Frequenz, 9 Stellen C und Verlust, Spannung, Fehlercode statt Text
 
-    def __init__(self, io, model="2550A", average=None):
+    def __init__(self, io, model="2550A", average=None, v_max=None):
         self.io = io
         self.model = model
         self.average = average            # AVERAGE 0..15: Mittelungszeit, None = am Gerät lassen
+        self.v_max = v_max                # V rms. Die AH startet nach dem Einschalten mit 15 V (Werkseinstellung)
         self._cmd = None                  # der Lesebefehl, auf den das Gerät geantwortet hat
         if model == "2700A":
             io.write(self.FIELDS)
+        if v_max:
+            io.write(f"V {float(v_max):.4f}")   # sofort, noch vor der ersten Messung: Razorbill erlaubt höchstens 40 V ss
 
     def identify(self):
         """2700A: echte Abfrage (*IDN?), damit der Gerätecheck die Verbindung wirklich prüft.
@@ -240,6 +243,7 @@ class AHBridge(CapacitanceMeter):
         return f"AH{self.model} (no identification query)"
 
     def configure(self, frequency_Hz, excitation_Vrms):
+        self.v_max = float(excitation_Vrms)
         if self.model == "2700A":
             self.io.write(f"FR {frequency_Hz:.1f}")
         elif abs(frequency_Hz - 1000.0) > 1e-6:
@@ -268,7 +272,7 @@ class AHBridge(CapacitanceMeter):
 
     def read(self):
         if self._cmd:
-            return self.parse(self._ask(self._cmd))
+            return self._guard_voltage(self.parse(self._ask(self._cmd)))
         errors = []
         for cmd in self.READ_CMDS:
             try:
@@ -277,8 +281,17 @@ class AHBridge(CapacitanceMeter):
                 errors.append(f"{cmd}: {type(e).__name__}: {e}")
                 continue
             self._cmd = cmd
-            return r
+            return self._guard_voltage(r)
         raise IOError("AH gives no measurement. " + " | ".join(errors))
+
+    def _guard_voltage(self, r):
+        """Misst die AH mit mehr Spannung als eingestellt (z. B. nach Aus- und Einschalten: 15 V ab Werk),
+        sofort zurückstellen. Der Messwert wird trotzdem geliefert, der Guard sieht V_exc."""
+        v = r.get("V_exc")
+        if self.v_max and v is not None and v > 1.05 * self.v_max + 0.05:
+            log.warning("AH measured at %.2f V rms, above %.2f V: setting the voltage again", v, self.v_max)
+            self.io.write(f"V {self.v_max:.4f}")
+        return r
 
     def close(self):
         self.io.close()
@@ -681,7 +694,8 @@ def build_cap(cfg, pool):
         return E4980AL(pool.get(i["capmeter"]), m)
     if m in ("ah2500a", "ah2550a", "ah2700a"):
         return AHBridge(pool.get(i["capmeter"], timeout_ms=10000), m[2:].upper(),
-                        cfg.get("capacitance", {}).get("ah_average"))
+                        cfg.get("capacitance", {}).get("ah_average"),
+                        cfg.get("capacitance", {}).get("excitation_Vrms"))
     if m == "lockin_cap":
         return lockins.LockInCap(pool.get(i["capmeter"]), i.get("capmeter_model", "sr830"),
                                  i.get("lockin_cap_gain", "1M"), float(i.get("lockin_cap_phase_deg", 0.0)))

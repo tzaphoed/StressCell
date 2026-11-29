@@ -354,3 +354,19 @@ def test_ah_reads_next_line_after_blank():
             return self.lines.pop(0)
 
     assert AHBridge(IO(), "2700A").read()["C_pF"] == 1.312
+
+
+def test_ah_sets_safe_voltage_on_open_and_after_a_reset():
+    class IO(Rec):
+        def __init__(self):
+            super().__init__("00 F= 1000.00 HZ C= 1.3122 PF L= 0.00001 NS V= 15.0 V")
+
+    io = IO()
+    ah = AHBridge(io, "2700A", v_max=1.0)
+    assert io.log == [AHBridge.FIELDS, "V 1.0000"]            # vor der ersten Messung, die AH startet mit 15 V
+    r = ah.read()                                             # Gerät wurde aus- und eingeschaltet: misst mit 15 V
+    assert r["V_exc"] == 15.0 and io.log[-1] == "V 1.0000"
+    io.reply = "00 F= 1000.00 HZ C= 1.3122 PF L= 0.00001 NS V= 1.00 V"
+    n = len(io.log)
+    ah.read()
+    assert io.log[n:] == ["SINGLE"]                           # passt wieder: nichts nachstellen
