@@ -51,6 +51,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "check crashed" }
           if ($o -match "pywin32") { throw "MultiPyVu cannot load pywin32 inside the exe" }
           if ($o -notmatch "\[calibration\]") { throw "check stopped before the end" }
+      - name: Reste der Tests aus dem Paket entfernen
+        shell: pwsh
+        run: |
+          # Starttest und Gerätecheck legen logs\, data\, access.json (Schlüssel) und Tare-Dateien an.
+          # Die gehören zum Build-Rechner, nicht ins Paket: sonst sieht man dort dessen Gerätecheck.
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue dist\StressCell\logs, dist\StressCell\data
+          Remove-Item -Force -ErrorAction SilentlyContinue dist\StressCell\backend\access.json
+          Get-ChildItem dist\StressCell\calibrations -Filter *.tare.json -ErrorAction SilentlyContinue | Remove-Item -Force
+          if (Test-Path dist\StressCell\logs) { throw "logs still in the package" }
+          Get-ChildItem dist\StressCell -Recurse -File | Where-Object { $_.Name -like 'instrument_check_*' } | ForEach-Object { throw "left over: $($_.FullName)" }
       - uses: actions/upload-artifact@v4
         with:
           name: StressCell-Windows
