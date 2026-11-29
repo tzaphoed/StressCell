@@ -130,12 +130,12 @@ Lake Shore 350. Stand: Probe 310 × 170 µm², 1 mm frei. Messrechner und PPMS-R
       <td>GPIB-Adresse <b>24</b>, Sprache <b>SCPI</b> (MENU › COMMUNICATION).<br><b>V-Source Protection 20 V</b> (CONFIG › SOURCE V): Hardwaregrenze, falls die Software versagt.</td>
       <td>Frontbuchsen (nur bei Ausgang aus), Spannungsquelle, Bereich 200 V, Strombegrenzung 6 mA, Ausgang aus = 0 V statt offen, Spannung in Rampen, Ausgang an/aus.</td></tr>
   <tr><td><b>SR830 #1</b></td>
-      <td>GPIB-Adresse <b>8</b>, Interface GPIB.<br>Eingang <b>A</b>, Shield <b>Float</b>, Coupling <b>DC</b> (unter 160 mHz Pflicht, darüber egal).<br>
+      <td>GPIB-Adresse <b>8</b>, Interface GPIB.<br>Eingang <b>A</b>, Shield <b>Float</b>, Coupling <b>AC</b> (blockt Gleichspannung, sonst Overload; ab etwa 5 Hz ohne Nachteil).<br>
           Reserve <b>Normal</b> (bei OVLD trotz passender Sensitivity: <b>High Reserve</b>), Slope <b>24 dB/oct</b>, <b>Sync-Filter an</b> unter 200 Hz.<br><b>Line-Notch aus</b>: Die Notch-Filter drehen die Phase nahe 50 und 100 Hz.<br>
           <b>Sensitivity</b> so, dass R bei 30 bis 80 % des Bereichs liegt. Die Software regelt sie nicht nach. OVLD darf nie leuchten.</td>
       <td>Antworten über GPIB, interne Referenz, Frequenz, Amplitude SINE OUT (über die AC-Kette auf die Spannung am Stapel umgerechnet), Harmonische (1 oder 2), Zeitkonstante. Liest X, Y, R, θ.</td></tr>
   <tr><td><b>SR830 #2</b><br>(nur 2f)</td>
-      <td>GPIB-Adresse <b>9</b> (ab Werk 8: umstellen!).<br>Eingang <b>A</b>, Shield <b>Float</b>, DC, Reserve wie #1, 24 dB/oct, Sync an, Notch aus, Sensitivity wie oben (2f ist kleiner).</td>
+      <td>GPIB-Adresse <b>9</b> (ab Werk 8: umstellen!).<br>Eingang <b>A</b>, Shield <b>Float</b>, <b>AC</b>, Reserve wie #1, 24 dB/oct, Sync an, Notch aus, Sensitivity wie oben (2f ist kleiner).</td>
       <td>Externe Referenz, REF IN auf TTL steigende Flanke, Harmonische 2, Zeitkonstante. Gibt nie etwas aus.</td></tr>
   <tr><td><b>SR560</b></td>
       <td>Alles, siehe nächste Tabelle. Die Software spricht den SR560 nicht an.</td>

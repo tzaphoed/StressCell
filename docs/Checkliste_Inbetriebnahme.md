@@ -36,7 +36,7 @@ GPIB-Adressen sind Vorschläge: Jede Adresse darf nur einmal vorkommen. `check_i
 | Invert | **aus** | Die Polung legt `[ac] tc_sign` fest (Zug kühlt weit weg vom Übergang) |
 | OVLD-LED | darf nie leuchten | sonst Gain runter |
 
-SR830 #1 dazu: Eingang **A**, Shield **Float**, Coupling DC (unter 160 mHz Pflicht, darüber egal), Reserve **Low Noise**.
+SR830 #1 dazu: Eingang **A**, Shield **Float**, Coupling **AC** (DC übersteuert durch Offsets), Reserve **Normal** oder **High Reserve**.
 
 Größenordnung: Type E hat bei 250 K rund 60 µV/K, bei tiefer T nur einige µV/K. 10 mK bei 250 K sind 0,6 µV am Thermoelement,
 mit Gain 100 also 60 µV am SR830. Bei 10 K und 1 mK sind es wenige nV: dort Gain 1000 und lange Zeitkonstante.
