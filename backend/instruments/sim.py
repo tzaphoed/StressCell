@@ -312,6 +312,10 @@ class SimLockIn(LockIn):
             H = 1j * wt * p["tau_i_s"] / (1 + 1j * wt * p["tau_i_s"]) / (1 + 1j * wt * p["tau_th_s"])
             v = dT * seebeck_type_e(w.T_cell) * p["preamp_gain"] * H
             z = (v + 1j * p["pickup_V_per_THz"] * p["preamp_gain"] * abs(w.B) * f * V) / math.sqrt(2.0)
+            fc = float(p.get("preamp_lowpass_Hz", 0) or 0)       # Tiefpass am Vorverstärker wie im echten Aufbau
+            if fc > 0:
+                n = 2 if int(p.get("preamp_lowpass_dB", 6)) >= 12 else 1
+                z = z / (1 + 1j * f * self.harmonic / fc) ** n
             if self.harmonic == 2:
                 # Modell: 2f aus der Krümmung, wächst mit der Amplitude und am Übergang
                 z = z * (eps / 1e-3) * (0.05 + 0.5 * peak) * (w.T_cell - Tc) / p["Tc_width_K"] / (1 + peak)

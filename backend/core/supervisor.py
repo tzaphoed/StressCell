@@ -45,6 +45,17 @@ from .thermocouple import seebeck_type_e
 
 log = logging.getLogger("stresscell.supervisor")
 
+
+def preamp_filter(ac: dict, f) -> tuple[float, float]:
+    """Betrag und Phase (Grad) des Tiefpasses am Vorverstärker (SR560) bei f.
+    [ac] preamp_lowpass_Hz (0 oder fehlt: kein Filter), preamp_lowpass_dB = 6 oder 12 (ein oder zwei Pole)."""
+    fc = float(ac.get("preamp_lowpass_Hz", 0) or 0)
+    if not f or fc <= 0:
+        return 1.0, 0.0
+    n = 2 if int(ac.get("preamp_lowpass_dB", 6)) >= 12 else 1
+    x = float(f) / fc
+    return (1.0 + x * x) ** (-n / 2.0), -n * math.degrees(math.atan(x))
+
 # Statusmeldungen von MultiVu, bei denen der Temperaturwert nichts taugt
 BAD_T_STATUS = {"General Failure", "Diagnostic", "Impedance Control Error"}
 
@@ -254,10 +265,15 @@ class Supervisor:
             # Phase gegen die Spannung am Stapel statt gegen den Oszillator: R2 und C hinken nach
             out["phi_RC_deg"] = self.safety.ac_chain.phase_deg(s["f_ac"])
             out["theta_stack"] = (s["theta"] - out["phi_RC_deg"] + 180.0) % 360.0 - 180.0
-        gain = self.cfg.get("ac", {}).get("preamp_gain", 1.0)
-        out["T_ac_K"] = math.sqrt(2.0) * s["R"] / gain / seebeck_type_e(T)
+        ac = self.cfg.get("ac", {})
+        gain = ac.get("preamp_gain", 1.0)
+        mag1, ph1 = preamp_filter(ac, s.get("f_ac"))
+        out["T_ac_K"] = math.sqrt(2.0) * s["R"] / (gain * mag1) / seebeck_type_e(T)
+        if out["theta_stack"] is not None:
+            out["theta_stack"] = (out["theta_stack"] - ph1 + 180.0) % 360.0 - 180.0
         if s.get("R2") is not None:
-            out["T_2f_K"] = math.sqrt(2.0) * s["R2"] / gain / seebeck_type_e(T)
+            mag2, _ = preamp_filter(ac, 2.0 * s["f_ac"] if s.get("f_ac") else None)
+            out["T_2f_K"] = math.sqrt(2.0) * s["R2"] / (gain * mag2) / seebeck_type_e(T)
         G = self.G_at(T, s.get("D_set"))
         out["G_used"] = G
         if G:

@@ -162,7 +162,7 @@ Lake Shore 350. Stand: Probe 310 × 170 µm², 1 mm frei. Messrechner und PPMS-R
   <tr><td>Stromversorgung</td><td><b>Akku</b>, Netzkabel ab</td><td>kein Netzbrumm, keine Masseschleife. Akkus vorher laden.</td></tr>
   <tr><td>Source</td><td><b>A</b></td><td>ein BNC: Innenleiter gegen Schirm. A − B nur, wenn beide Adern einzeln als BNC herauskommen.</td></tr>
   <tr><td>Coupling</td><td><b>DC</b></td><td>AC-Kopplung (0,03 Hz) dreht die Phase bei 1 Hz um etwa 2°.</td></tr>
-  <tr><td>Filter</td><td><b>Tiefpass 6 dB/oct</b>, Grenze <b>≥ 100 × f</b> (z. B. 100 kHz), <b>kein Hochpass</b></td><td>Die Software rechnet die Filterphase nicht heraus.</td></tr>
+  <tr><td>Filter</td><td><b>Tiefpass 6 dB/oct</b>, Grenze <b>≥ 100 × f</b> (z. B. 100 kHz), <b>kein Hochpass</b></td><td>Grenze und Steilheit in <span class="mono">[ac] preamp_lowpass_Hz</span> und <span class="mono">preamp_lowpass_dB</span> eintragen: Die Software rechnet Amplitude und Phase des Filters heraus. Für Frequenzsweeps bis 300 Hz: 3 kHz.</td></tr>
   <tr><td>Gain</td><td><b>5</b> (so eingestellt). Erst erhöhen, wenn kein Overload mehr kommt</td><td>gleich <span class="mono">[ac] preamp_gain</span> in config.toml. Für das Rauschen reicht 5 fast: Das Eigenrauschen des SR560 (4 nV/√Hz) überwiegt schon bei Gain 5 das des SR830 (6 nV/√Hz ÷ 5).</td></tr>
   <tr><td>Gain mode</td><td><b>Low Noise</b></td><td></td></tr>
   <tr><td>Invert</td><td><b>aus</b></td><td>Die Polung legt <span class="mono">[ac] tc_sign</span> fest.</td></tr>

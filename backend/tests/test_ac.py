@@ -175,3 +175,32 @@ def test_startup_ends_a_drive_left_running(cfg):
     st.world.ac_f, st.world.ac_V = 21.0, 5.0
     st.init_cap()
     assert st.world.ac_V == 0.0
+
+
+def test_preamp_lowpass_is_divided_out():
+    from core.supervisor import preamp_filter
+    assert preamp_filter({}, 100.0) == (1.0, 0.0)
+    m, ph = preamp_filter({"preamp_lowpass_Hz": 300.0, "preamp_lowpass_dB": 12}, 300.0)
+    assert m == pytest.approx(0.5) and ph == pytest.approx(-90.0)      # zwei Pole an der Ecke: halbe Amplitude, -90°
+    m, ph = preamp_filter({"preamp_lowpass_Hz": 3000.0, "preamp_lowpass_dB": 6}, 30.0)
+    assert m == pytest.approx(1.0, abs=1e-4) and ph == pytest.approx(-0.573, abs=1e-3)
+
+
+def test_preamp_filter_in_sim_and_correction_cancel(cfg):
+    """Sim filtert wie der echte SR560, die Auswertung rechnet es heraus: ΔT und Phase wie ohne Filter."""
+    from core import stack as sm
+    out = {}
+    for fc in (0.0, 300.0):
+        c = __import__("copy").deepcopy(cfg)
+        c["ac"].update(preamp_lowpass_Hz=fc, preamp_lowpass_dB=12)
+        st = sm.build(c, virtual=True, noise=False, seed=1)
+        st.init_cap()
+        st.supervisor.tick()
+        st.safety.output_on()
+        st.safety.set_ac(80.0, 1.0, simulated=True)
+        for _ in range(5):
+            st.clock.sleep(1)
+            s = st.supervisor.tick()
+        out[fc] = (s["T_ac_K"], s["theta_stack"])
+    assert out[300.0][0] == pytest.approx(out[0.0][0], rel=1e-3)
+    assert out[300.0][1] == pytest.approx(out[0.0][1], abs=0.1)
