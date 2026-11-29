@@ -105,6 +105,17 @@ preamp_gain = 5.0         # Vorverstärker vor dem Lock-in (SR560), GENAU wie am
 tc_sign = 1.0             # Polung Thermoelement + SR560: so, dass Zug weit weg vom Übergang KÜHLT (thermoelastisch, alpha > 0)
 bridge_guard_frac = 0.03  # mit AH-Brücke: Detektion nicht näher als 3 % an k x 1 kHz
 G_drive_tol_V = 10.0      # dF/dD gilt nur bis so weit vom Offset, an dem es gemessen wurde
+auto_sensitivity = true   # SR830: Messbereich (Sensitivity) selbst nachführen. Overload-Werte werden nicht aufgezeichnet
+
+[ac.lockin_input]
+# Setzt die Software beim Start an beiden SR830 (statt am Gerät zu suchen). Tabelle weglassen = am Gerät lassen.
+input = "A"               # A | A-B
+shield = "float"          # float | ground
+coupling = "AC"           # AC | DC. DC übersteuert durch Offsets (das war der Overload)
+reserve = "normal"        # high | normal | low_noise. Bei Overload trotz passendem Bereich: high
+slope_dB = 24             # 6 | 12 | 18 | 24
+sync = true               # Synchronfilter (wirkt unter 200 Hz)
+notch = "off"             # off | line | 2xline | both. Notch dreht die Phase nahe 50/100 Hz
 
 [thermometry]
 dc_gain = 1.0             # Verstärkung vor dem Nanovoltmeter/DMM (1: direkt am Thermoelement)

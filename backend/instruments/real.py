@@ -674,7 +674,8 @@ def build_lockin(cfg, pool):
     if model in ("sr860", "sr865"):
         det = SR860(io, chain=chain, vrms_max=float(i.get("lockin_vrms_max", 2.0)), reference=ref)
     elif model == "sr830":
-        det = lockins.SR830(io, chain, float(i.get("lockin_vrms_max", 5.0)), ref, str(i["lockin"]).upper().startswith("GPIB"))
+        det = lockins.SR830(io, chain, float(i.get("lockin_vrms_max", 5.0)), ref, str(i["lockin"]).upper().startswith("GPIB"),
+                            ac.get("lockin_input"), bool(ac.get("auto_sensitivity", False)))
     else:
         det = lockins.SR7265(io, chain, float(i.get("lockin_vrms_max", 5.0)), ref)
     if not external:
@@ -794,7 +795,9 @@ def build_real(cfg, pool: VisaPool | None = None, cryo=None) -> Instruments:
     lockin2 = None
     if lockin is not None and i.get("lockin2"):
         from . import lockins
-        lockin2 = lockins.Detector(pool.get(i["lockin2"]), i.get("lockin2_model", "sr830"))
+        ac = cfg.get("ac", {})
+        lockin2 = lockins.Detector(pool.get(i["lockin2"]), i.get("lockin2_model", "sr830"),
+                                   ac.get("lockin_input"), bool(ac.get("auto_sensitivity", False)))
     return Instruments(supply, cap, cryo, sample, lockin=lockin, cell_thermo=cell, lockin2=lockin2)
 
 

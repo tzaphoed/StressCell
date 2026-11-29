@@ -80,3 +80,48 @@ def test_signed_slope_follows_phase_and_tc_sign(stack):
     stack.cfg["ac"]["tc_sign"] = -1.0
     advance(stack, 2)
     assert stack.supervisor.last["dT_dsigma_signed_K_MPa"] == pytest.approx(-gs, rel=0.05)
+
+
+class _IO:
+    def __init__(self, sens=26, lias="0"):
+        self.log, self.sens, self.lias = [], sens, lias
+
+    def write(self, c):
+        self.log.append(c)
+        if c.startswith("SENS "):
+            self.sens = int(c.split()[1])
+
+    def query(self, c):
+        self.log.append(c)
+        return {"SENS?": str(self.sens), "LIAS?": self.lias}.get(c, "0")
+
+
+def test_sr830_input_setup_from_config():
+    from instruments import lockins
+    io = _IO()
+    lockins.sr830_setup(io, {"input": "A", "shield": "float", "coupling": "ac", "reserve": "high",
+                             "slope_dB": 24, "sync": True, "notch": "off"})
+    assert io.log == ["ISRC 0", "IGND 0", "ICPL 0", "RMOD 0", "OFSL 3", "SYNC 1", "ILIN 0"]
+    io = _IO()
+    lockins.sr830_setup(io, None)
+    assert io.log == []                                          # keine Tabelle: Gerät bleibt, wie es ist
+    with pytest.raises(ValueError):
+        lockins.sr830_setup(_IO(), {"coupling": "XY"})
+
+
+def test_sr830_autorange_walks_down_and_backs_off_on_overload():
+    from instruments.lockins import AutoRange, SR830_SENS
+    io = _IO(sens=26)                                           # 1 V, Signal 0,3 µV
+    ar = AutoRange(io, True)
+    for _ in range(40):
+        ar.after_read(3e-7)
+    assert SR830_SENS[ar.i] == pytest.approx(5e-7)               # 0,3 µV liegt bei 60 % von 500 nV: bleibt
+    io.lias = "1"                                               # Eingang übersteuert
+    ar.after_read(3e-7)
+    assert SR830_SENS[ar.i] == pytest.approx(1e-6) and ar.overload
+    io.lias = "0"
+    for _ in range(10):
+        ar.after_read(3e-7)
+    assert SR830_SENS[ar.i] == pytest.approx(1e-6)               # nach Overload nicht gleich wieder feiner
+    ar.after_read(0.99e-6)
+    assert SR830_SENS[ar.i] == pytest.approx(2e-6)               # über 95 %: gröber

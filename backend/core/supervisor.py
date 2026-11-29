@@ -201,10 +201,20 @@ class Supervisor:
             s["sample"] = sm
         if self.inst.lockin is not None:
             li = self._try(self.inst.lockin.read, "lockin") or {}
+            if li.get("overload"):
+                # Übersteuerte Werte sind keine Messwerte: nicht als ΔT aufzeichnen. Die Bereichswahl stellt gröber.
+                li = {**li, "X": None, "Y": None, "R": None, "theta": None}
+                self.alarms.set("lockin_ovld", "Lock-in overload: sensitivity is being raised, readings skipped.")
+            else:
+                self.alarms.clear("lockin_ovld")
             s.update({"X": li.get("X"), "Y": li.get("Y"), "R": li.get("R"), "theta": li.get("theta")})
+            s["lockin_sens_V"] = li.get("sens_V")
             s["f_ac"], s["V_ac"] = self.safety.ac_f, self.safety.ac_V
         if getattr(self.inst, "lockin2", None) is not None:
             l2 = self._try(self.inst.lockin2.read, "lockin2") or {}
+            rng = getattr(self.inst.lockin2, "range", None)
+            if rng is not None and rng.enabled and rng.overload:
+                l2 = {**l2, "X": None, "Y": None, "R": None, "theta": None}
             s.update({"X2": l2.get("X"), "Y2": l2.get("Y"), "R2": l2.get("R"), "theta2": l2.get("theta")})
         if s["set_T"] is not None and s["set_C"] is not None:
             s["D_set"] = s["set_T"] - s["set_C"]

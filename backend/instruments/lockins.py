@@ -29,17 +29,83 @@ def _nearest(table, value):
     return min(range(len(table)), key=lambda k: abs(math.log(table[k] / value)))
 
 
+# ── SR830: Eingang und Messbereich ────────────────────────────────────────
+SR830_SENS = [m * 10.0 ** e for e in range(-9, 0) for m in (2.0, 5.0, 10.0)][:26] + [1.0]   # SENS 0..26: 2 nV ... 1 V
+SR830_INPUT = {                         # Befehl: (Config-Schlüssel, Vorgabe, Werte)
+    "ISRC": ("input", "A", {"A": 0, "A-B": 1}),
+    "IGND": ("shield", "float", {"float": 0, "ground": 1}),
+    "ICPL": ("coupling", "AC", {"AC": 0, "DC": 1}),
+    "RMOD": ("reserve", "normal", {"high": 0, "normal": 1, "low_noise": 2}),
+    "OFSL": ("slope_dB", 24, {6: 0, 12: 1, 18: 2, 24: 3}),
+    "SYNC": ("sync", True, {False: 0, True: 1}),
+    "ILIN": ("notch", "off", {"off": 0, "line": 1, "2xline": 2, "both": 3}),
+}
+
+
+def sr830_setup(io, settings: dict | None):
+    """Eingang so einstellen, wie es die Messung braucht, statt am Gerät zu suchen. None: nichts ändern."""
+    if settings is None:
+        return
+    for cmd, (key, default, values) in SR830_INPUT.items():
+        v = settings.get(key, default)
+        if isinstance(v, str) and v not in values:
+            v = {k.lower() if isinstance(k, str) else k: k for k in values}.get(v.lower(), v)
+        if v not in values:
+            raise ValueError(f"[ac.lockin_input] {key} = {v!r}: use one of {', '.join(map(str, values))}")
+        io.write(f"{cmd} {values[v]}")
+
+
+class AutoRange:
+    """Messbereich (SENS) nachführen: bei Overload oder R > 95 % eine Stufe gröber, bei R < 35 % eine feiner
+    (Stufen 1-2-5: nach einem Schritt feiner höchstens 35 % x 2,5 = 88 %, also kein Pendeln).
+    Eine Stufe je Messwert. Nach einem Overload nicht sofort wieder feiner (sonst Pendeln, wenn eine
+    Störung außerhalb von f den Eingang übersteuert)."""
+
+    def __init__(self, io, enabled=True, hold=60):
+        self.io, self.enabled, self.hold = io, enabled, hold
+        self.i = int(float(io.query("SENS?"))) if enabled else None
+        self.floor, self._floor_left = 0, 0
+        self.overload = False
+
+    def after_read(self, R):
+        if not self.enabled:
+            return
+        st = int(float(self.io.query("LIAS?")))       # Bit 0 Eingang/Reserve, 1 Filter, 2 Ausgang: Overload seit letzter Abfrage
+        self.overload = bool(st & 0b111)
+        fs = SR830_SENS[self.i]
+        new = self.i
+        if self.overload or abs(R) > 0.95 * fs:
+            new = min(self.i + 1, len(SR830_SENS) - 1)
+            if self.overload:
+                self.floor, self._floor_left = new, self.hold
+        elif abs(R) < 0.35 * fs and self.i > self.floor:
+            new = self.i - 1
+        if self._floor_left:
+            self._floor_left -= 1
+            if not self._floor_left:
+                self.floor = 0
+        if new != self.i:
+            self.io.write(f"SENS {new}")
+            self.i = new
+
+    def info(self):
+        return {"sens_V": SR830_SENS[self.i] if self.i is not None else None, "overload": self.overload}
+
+
 class SR830(LockIn):
     TAU = [m * 10.0 ** e for e in range(-5, 5) for m in (1.0, 3.0)]   # 10 us ... 30 ks, OFLT 0..19
     VRMS_MIN = 0.004
 
-    def __init__(self, io, chain, vrms_max=5.0, reference="internal", gpib=True):
+    def __init__(self, io, chain, vrms_max=5.0, reference="internal", gpib=True, input_settings=None,
+                 auto_sens=False):
         self.io = io
         self.chain = chain
         self.vrms_max = float(vrms_max)
         self.v = 0.0
         io.write(f"OUTX {1 if gpib else 0}")             # Antworten an die richtige Schnittstelle
         io.write("FMOD 1" if reference == "internal" else "FMOD 0")
+        sr830_setup(io, input_settings)
+        self.range = AutoRange(io, auto_sens)
 
     def identify(self):
         return self.io.query("*IDN?")
@@ -64,7 +130,11 @@ class SR830(LockIn):
 
     def read(self):
         x, y, r, th = (float(p) for p in self.io.query("SNAP? 1,2,3,4").split(","))
-        return {"X": x, "Y": y, "R": r, "theta": th, "f": float(self.io.query("FREQ?"))}
+        out = {"X": x, "Y": y, "R": r, "theta": th, "f": float(self.io.query("FREQ?"))}
+        self.range.after_read(r)
+        if self.range.enabled:
+            out.update(self.range.info())
+        return out
 
     def close(self):
         self.io.close()
@@ -120,12 +190,15 @@ class Detector(LockIn):
     """Zweiter Lock-in, der nur misst: externe Referenz (TTL des ersten), eigene Harmonische.
     set_drive wird nie benutzt, damit er nie etwas auf den Stapel gibt."""
 
-    def __init__(self, io, model="sr830"):
+    def __init__(self, io, model="sr830", input_settings=None, auto_sens=False):
         self.io, self.model = io, model
+        self.range = None
         if model == "sr830":
             io.write("OUTX 1")
             io.write("FMOD 0")
             io.write("RSLP 1")                       # REF IN auf TTL, steigende Flanke (TTL OUT des ersten)
+            sr830_setup(io, input_settings)
+            self.range = AutoRange(io, auto_sens)
         elif model in ("sr860", "sr865"):
             io.write("RSRC 1")
         else:
@@ -153,6 +226,7 @@ class Detector(LockIn):
         if self.model == "sr830":
             x, y, r, th = (float(p) for p in self.io.query("SNAP? 1,2,3,4").split(","))
             f = float(self.io.query("FREQ?"))
+            self.range.after_read(r)
         elif self.model in ("sr860", "sr865"):
             x, y, r, th = (float(self.io.query(f"OUTP? {i}")) for i in range(4))
             f = float(self.io.query("FREQ?"))
