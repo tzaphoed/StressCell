@@ -125,6 +125,8 @@ channel = 2               # ppms_bridge: Kanal der Resistivity-Option
 current_uA = 10.0         # ppms_bridge: Messstrom. Cernox heizt sich bei tiefer T sonst selbst
 calibration = "cernox_ppms.340"  # Kurve R -> T im Ordner calibrations (.340 oder csv R_ohm,T_K). 0,55 bis 265,6 K
 curve_in = "software"     # lakeshore: device = Kurve im Gerät (RDGK?) | software = StressCell rechnet mit calibration
+extrapolate_to_K = 320.0  # Kurve am warmen Ende bis hierher verlängern (unsere endet bei 265,6 K). Über 250 K ist das
+                          # Spannungsfenster schon das engste: die Verlängerung öffnet es nicht. 0 = aus
                           # software interpoliert log T gegen log R: bei 100 K etwa 3 mK statt 20 mK im 370
                           # Kurve in den 370 laden: python tools/lakeshore_curve.py calibrations/cernox.340 (Handbuch)
 window = "max"            # max: höhere aus PPMS und Cernox (sicher in beide Richtungen) | cernox: nur Cernox

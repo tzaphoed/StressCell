@@ -142,6 +142,7 @@ def main():
             if ct.get("calibration") and cp.is_file():
                 curve = probe(f"load {cp.name}", lambda: Curve.load(cp))
                 if curve is not None:
+                    curve.extrap_max_K = float(ct.get("extrapolate_to_K", 0) or 0)
                     out(f"  file: sensor {curve.model or '?'}, serial {curve.serial or '?'}, "
                         f"{curve.T_range[0]:g} ... {curve.T_range[1]:g} K")
                     if info and info.get("serial") and curve.serial and info["serial"] != curve.serial:

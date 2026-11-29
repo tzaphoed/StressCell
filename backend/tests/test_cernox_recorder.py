@@ -357,3 +357,15 @@ def test_lakeshore_curve_tool_350():
 
     io = IO()
     assert lc.assign(io, "C", 21, 1, pause_s=0, model="350") == ["INCRV C,21"] and io.log == ["INCRV C,21"]
+
+
+def test_curve_extrapolates_only_upward_and_only_when_allowed():
+    from pathlib import Path
+    c = Curve.load(Path(__file__).resolve().parents[2] / "calibrations" / "cernox_ppms.340")
+    assert c.T(40.865) is None                                   # ohne Erlaubnis: über dem Kurvenende nichts
+    c.extrap_max_K = 320.0
+    T = c.T(40.865)                                             # gemessen bei Raumtemperatur
+    assert 290.0 < T < 310.0
+    assert c.T(45.05407) == pytest.approx(265.62577, rel=1e-4)  # am Kurvenende stetig
+    assert c.T(30.0) is None                                     # weit darüber: über extrap_max_K
+    assert c.T(20000.0) is None                                  # kaltes Ende: nie extrapolieren

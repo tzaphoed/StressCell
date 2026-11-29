@@ -741,6 +741,7 @@ def build_cell_thermo(cfg, pool, cryo):
         curve = None
         if c.get("curve_in", "device") == "software":
             curve = Curve.load(cfg["paths"]["calibration_dir"] / c["calibration"])
+            curve.extrap_max_K = float(c.get("extrapolate_to_K", 0) or 0)
         return th.LakeShore(pool.get(c["address"]), c.get("model", "336"), c.get("input", "A"), curve)
     if src not in CELL_THERMO_SOURCES:
         raise ValueError(f"[cell_thermometer] source = {src}: use {' | '.join(CELL_THERMO_SOURCES)}")
@@ -748,6 +749,8 @@ def build_cell_thermo(cfg, pool, cryo):
     # Ohne Kurve wird nur der Widerstand aufgezeichnet, die Temperatur bleibt leer und zählt nicht
     # fürs Fenster. So lässt sich ein unkalibriertes Cernox gegen das PPMS kalibrieren.
     curve = Curve.load(cp) if c.get("calibration") and cp.is_file() else None
+    if curve is not None:
+        curve.extrap_max_K = float(c.get("extrapolate_to_K", 0) or 0)
     if curve is None:
         log.warning("cell thermometer: no curve %s, recording resistance only", cp)
     if src == "ppms_bridge":

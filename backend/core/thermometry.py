@@ -6,8 +6,11 @@ Formate:
   *.csv    zwei Spalten R_ohm, T_K (Komma oder Semikolon), Kopfzeile erlaubt.
   *.txt    wie csv, durch Leerzeichen getrennt.
 
-Interpoliert wird log(T) gegen log(R), das ist für Cernox über viele Dekaden glatt. Außerhalb
-der Kurve gibt es keinen Wert: eine extrapolierte Temperatur würde das Spannungsfenster öffnen.
+Interpoliert wird log(T) gegen log(R), das ist für Cernox über viele Dekaden glatt. Unterhalb
+der Kurve gibt es keinen Wert: eine zu tief extrapolierte Temperatur würde das Spannungsfenster öffnen.
+Nach oben darf bis extrap_max_K verlängert werden (Gerade durch die obersten Punkte in log-log):
+über 250 K ist das Fenster schon das engste, eine Verlängerung kann es also nicht öffnen. Ohne sie
+gäbe es bei Raumtemperatur keine Temperatur und damit keine Kraft, wenn die Kurve darunter endet.
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ class Curve:
         self.name = name
         self.serial = ""
         self.model = ""
+        self.extrap_max_K = 0.0          # 0: nicht verlängern
         self.R_range = (float(np.exp(self.lnR[0])), float(np.exp(self.lnR[-1])))
         self.T_range = tuple(sorted((float(np.exp(self.lnT[0])), float(np.exp(self.lnT[-1])))))
 
@@ -43,9 +47,23 @@ class Curve:
         if R_ohm is None or not isinstance(R_ohm, (int, float)) or not math.isfinite(R_ohm) or R_ohm <= 0:
             return None
         x = math.log(R_ohm)
-        if x < self.lnR[0] or x > self.lnR[-1]:
+        if self.lnR[0] <= x <= self.lnR[-1]:
+            return float(math.exp(np.interp(x, self.lnR, self.lnT)))
+        return self._extrapolate_up(x)
+
+    def _extrapolate_up(self, x):
+        """Nur am warmen Ende und nur bis extrap_max_K."""
+        if not self.extrap_max_K:
             return None
-        return float(math.exp(np.interp(x, self.lnR, self.lnT)))
+        ntc = self.lnT[-1] < self.lnT[0]                 # Cernox: T fällt mit R
+        warm_low_R = ntc
+        if (warm_low_R and x > self.lnR[0]) or (not warm_low_R and x < self.lnR[-1]):
+            return None                                  # kaltes Ende: nie extrapolieren
+        k = min(6, len(self.lnR))
+        sl = slice(0, k) if warm_low_R else slice(-k, None)
+        a, b = np.polyfit(self.lnR[sl], self.lnT[sl], 1)
+        T = float(math.exp(a * x + b))
+        return T if T <= self.extrap_max_K else None
 
     @classmethod
     def load(cls, path: Path) -> "Curve":
