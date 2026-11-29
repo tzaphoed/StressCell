@@ -409,6 +409,20 @@ class Interpreter:
             raise StepError("measure_gain: switch the AC drive off first")
         c.sup.force.stop()
         D0 = c.safety.drive()
+        # Auch die Kraftgrenze darf der Schritt nicht reißen: mit dem größeren aus gemessenem und
+        # Start-dF/dD abschätzen, 70 % des Abstands zur Grenze nutzen.
+        s0 = c.fresh()
+        F0, T0 = s0.get("F"), s0.get("T_sample", s0.get("T"))
+        Fmax = float(self.lim["force_max_N"])
+        if F0 is not None and abs(F0) >= 0.9 * Fmax:
+            raise StepError(f"measure_gain: force is already {F0:.2f} N, limit {Fmax:g} N. Drive to 0, "
+                            "and if there is no load: Tare (accept the offset) first")
+        if F0 is not None:
+            G_guess = max(float(c.sup.force.c.get("G0_N_per_V", 0.5)), c.sup.G_at(T0, D0) or 0.0)
+            step_F = 0.7 * (Fmax - abs(F0)) / G_guess
+            if step_F < step:
+                c.log(f"measure_gain: step reduced from {step:g} V to {step_F:.2f} V by force_max_N")
+                step = step_F
         # Schritt an das erlaubte Fenster anpassen (drive_cap_V, Temperatur, Kammer): lieber ein kleinerer
         # Schritt als ein Abbruch. Unter 0,2 V liegt man in der Stapelhysterese, dann lieber gar nicht.
         req = step

@@ -831,3 +831,27 @@ def test_measure_gain_shrinks_step_to_drive_cap(stack):
     run_steps(stack, {"op": "measure_gain", "step": 4, "settle": 2})
     assert stack.supervisor.G_table and stack.supervisor.G_table[-1][1] > 0
     assert max(abs(v) for v in stack.safety.peaks().values()) <= 1.2 + 1e-6
+
+
+def test_measure_gain_respects_force_limit(stack):
+    stack.cfg["limits"]["force_max_N"] = 1.0
+    stack.world.p["F_break_N"] = 1e4
+    stack.cfg["limits"]["force_step_trip_N"] = 1e4
+    stack.supervisor.force.c["G_min"] = 1e-4
+    stack.safety.output_on()
+    try:
+        run_steps(stack, {"op": "measure_gain", "step": 4, "settle": 2})
+    except StepError:
+        pass                                                      # die weiche Sim-Zelle folgt kleinen Schritten kaum
+    assert "overforce" not in stack.supervisor.alarms.active      # Schritt so klein, dass die Grenze hält
+    assert max(abs(v) for v in stack.safety.peaks().values()) < 1.5   # 0,7 x 1 N / 0,5 N/V = 1,4 V statt 4 V
+
+
+def test_measure_gain_refuses_when_force_already_at_limit(stack):
+    stack.cfg["limits"]["force_max_N"] = 1.0
+    stack.safety.output_on()
+    stack.supervisor.tick()
+    stack.supervisor.cal.C_zero += 0.01                           # wie ein fehlender Tare: Kraft weit über der Grenze
+    stack.supervisor.tick()
+    with pytest.raises(StepError, match="Tare"):
+        run_steps(stack, {"op": "measure_gain", "step": 4, "settle": 2})
