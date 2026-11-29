@@ -54,6 +54,10 @@ class Visa:
                     pass
                 raise
 
+    def read(self):
+        with self.lock:
+            return self.dev.read().strip()
+
     def close(self):
         self.dev.close()
 
@@ -203,18 +207,30 @@ class Keithley2400Pair(PiezoSupply):
 
 
 class AHBridge(CapacitanceMeter):
-    """Andeen-Hagerling 2550A (1 kHz fest) oder 2700A (50 Hz bis 20 kHz)."""
+    """Andeen-Hagerling 2550A (1 kHz fest) oder 2700A (50 Hz bis 20 kHz).
+
+    AH2700A-Handbuch (C02): Über GPIB löst SINGLE eine Messung aus, das Ergebnis wird danach gelesen
+    (S. 6-2). Q tut dasselbe, ist aber für die serielle Schnittstelle gedacht (A-59). Ergebnis ab Werk
+    "F= 1000.00 HZ C= 1.31220 PF L= 0.00001 NS V= 1.00 V", Felder per FIELD (A-41). Mit FIELD-Message ON
+    folgt bei einem Fehler eine eigene Meldungszeile, die die nächste Abfrage verschieben würde. Darum
+    setzt der Treiber beim Öffnen FIELD OFF,ON,9,9,ON,OFF: dann steht ein zweistelliger Fehlercode vor
+    der Ergebniszeile (00 = kein Fehler), alles in einer Zeile."""
 
     _num = r"(-?[0-9.]+(?:E[+-]?[0-9]+)?)"
-    # Verlust je nach UNITS als L= (nS, GO, ...), D= (Verlustfaktor) oder R= / G=: Buchstabe egal
-    _rx = re.compile(r"C=\s*" + _num + r"\s*PF\s+[A-Z]=\s*" + _num + r"\s*([A-Z]*)\s+V=\s*" + _num + r"\s*V", re.I)
-    READ_CMDS = ("Q", "SINGLE")     # Q wie in pymeasure (AH2500A/AH2700A), SINGLE als Ersatz
+    # Verlust je nach UNITS als L= (nS, GO, ...), D= (Verlustfaktor) oder R= / G=: Buchstabe egal.
+    # V= fehlt, wenn FIELD VOLTAGE am Gerät aus ist.
+    _rx = re.compile(r"C=\s*" + _num + r"\s*PF\s+[A-Z]=\s*" + _num + r"\s*([A-Z]*)(?=\s|;|$)(?:\s+V=\s*" + _num + r"\s*V)?", re.I)
+    _code = re.compile(r"^\s*(\d{1,2})\s+(?=[A-Z]=)", re.I)
+    READ_CMDS = ("SINGLE", "Q")
+    FIELDS = "FIELD OFF,ON,9,9,ON,OFF"   # Sample aus, Frequenz, 9 Stellen C und Verlust, Spannung, Fehlercode statt Text
 
     def __init__(self, io, model="2550A", average=None):
         self.io = io
         self.model = model
         self.average = average            # AVERAGE 0..15: Mittelungszeit, None = am Gerät lassen
         self._cmd = None                  # der Lesebefehl, auf den das Gerät geantwortet hat
+        if model == "2700A":
+            io.write(self.FIELDS)
 
     def identify(self):
         """2700A: echte Abfrage (*IDN?), damit der Gerätecheck die Verbindung wirklich prüft.
@@ -234,20 +250,29 @@ class AHBridge(CapacitanceMeter):
 
     @classmethod
     def parse(cls, line: str) -> dict:
-        if line.strip() == "EXCESS NOISE":
+        if "EXCESS NOISE" in line.upper():
             return {"C_pF": None, "loss": None, "V_exc": None}
         m = cls._rx.search(line)
         if m is None:
             raise IOError(f"AH reply not understood: {line!r}")
-        return {"C_pF": float(m[1]), "loss": float(m[2]), "loss_unit": m[3], "V_exc": float(m[4])}
+        c = cls._code.match(line)
+        return {"C_pF": float(m[1]), "loss": float(m[2]), "loss_unit": m[3],
+                "V_exc": float(m[4]) if m[4] is not None else None,
+                "ah_code": int(c[1]) if c else None}
+
+    def _ask(self, cmd):
+        r = self.io.query(cmd)
+        if not r.strip(" ;\r\n") and hasattr(self.io, "read"):
+            r = self.io.read()            # leere Zeile vor dem Ergebnis: nächste Zeile ist es
+        return r
 
     def read(self):
         if self._cmd:
-            return self.parse(self.io.query(self._cmd))
+            return self.parse(self._ask(self._cmd))
         errors = []
         for cmd in self.READ_CMDS:
             try:
-                r = self.parse(self.io.query(cmd))
+                r = self.parse(self._ask(cmd))
             except Exception as e:
                 errors.append(f"{cmd}: {type(e).__name__}: {e}")
                 continue

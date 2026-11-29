@@ -136,22 +136,32 @@ Für diesen Test kurz in Ordnung, aber danach wieder abnehmen.</p>
 </table></div>
 
 <h2 class="page">3 AH 2700A liefert keine Messwerte</h2>
-<p>Im Gerätecheck kamen drei FAIL bei „read“. <b>Dass die Verbindung stand, war ein Irrtum der alten Version:</b> Sie hat die AH beim „identify“ gar nicht gefragt.
-Die neue Version (Release-Download) fragt <span class="mono">*IDN?</span>, probiert zum Lesen <span class="mono">Q</span> und <span class="mono">SINGLE</span> und schreibt bei einem Fehler hin,
-was die AH geantwortet hat. Zuerst die neue Version holen und den Check wiederholen.</p>
+<p>Alle Angaben in diesem Abschnitt stammen aus dem AH2700A-Handbuch (Ausgabe C02), Seitenzahlen in Klammern.</p>
+
+<div class="box"><h4>CAL INVALID blinkt nach dem Einschalten: normal</h4>
+<p>„The CAL INVALID status indicator blinks on and off if the oven temperature goes out of range. Blinking normally occurs for about
+<b>15 minutes</b> after the bridge is first powered on“ (S. 2-3). Messen geht trotzdem, nur ist die Kalibrierung währenddessen ungenau.
+Erst wenn die Lampe <b>nie</b> ausgeht, ist der Ofen oder seine Regelung defekt (Tabelle 11-2).</p></div>
+
 <div class="box warn"><h4>Display zeigt keinen Messwert</h4>
-<p>Die AH misst nur, wenn sie ausgelöst wird oder im Dauerbetrieb läuft. Taste <b>SINGLE</b> an der Front drücken: Nach etwa einer Sekunde muss ein Wert um <b>1,31 pF</b> erscheinen.
-Kommt nichts oder „EXCESS NOISE“: Kabel zum Kraftsensor. Ist das Display ganz dunkel: Netz, Sicherung, Einschalttest.
-Den Dauerbetrieb braucht StressCell nicht, die Software löst jede Messung selbst aus.</p></div>
+<p>Nach dem Einschalten erscheint kurz „digital testpass“, dann wartet die Brücke. Sie misst nur auf Anforderung. Taste <b>[SINGLE]</b>:
+Es erscheint „bUsy“, danach der Wert (S. 2-6). Ohne angeschlossenen Sensor zeigt sie ungefähr 0 pF, mit Sensor um <b>1,31 pF</b>.
+Dauerbetrieb mit <b>[CONTINUOUS] [ENTER]</b>, beenden mit [SINGLE]. StressCell braucht den Dauerbetrieb nicht, es löst jede Messung selbst aus.</p></div>
 
 <table>
-  <tr><th class="cb">✓</th><th style="width:38%">Prüfen</th><th>Was es bedeutet</th></tr>
-  <tr><td class="cb">☐</td><td>Zeigt die AH an der Front einen Kapazitätswert (um 1,31 pF)?</td><td>Nein, oder „EXCESS NOISE“: Kabel zum Kraftsensor prüfen (gelb an High, schwarz an Low, kein Schalter dazwischen).</td></tr>
-  <tr><td class="cb">☐</td><td>Im Check bei „capacitance: ah2700a“ steht <span class="mono">ok identify: ANDEEN-HAGERLING,AH2700A,…</span>?</td><td>Ja: GPIB funktioniert, das Problem liegt beim Messen (Display, Kabel). Nein (Timeout): die AH antwortet über GPIB gar nicht, weiter mit der nächsten Zeile.</td></tr>
-  <tr><td class="cb">☐</td><td>Im Check unter [VISA] erscheint <span class="mono">GPIB0::28::INSTR</span>?</td><td>Nein: Adresse an der AH ist eine andere, oder die AH steht auf der seriellen Schnittstelle statt GPIB. Im AH-Handbuch, Kapitel zur Fernsteuerung, nachsehen.</td></tr>
-  <tr><td class="cb">☐</td><td>Text der FAIL-Zeile mit <b>Timeout</b></td><td>Die AH antwortet nicht auf den Lesebefehl. Adresse/Schnittstelle wie oben, oder ein Abschlusszeichen (Terminator) an der AH ungewöhnlich eingestellt.</td></tr>
-  <tr><td class="cb">☐</td><td>Text der FAIL-Zeile mit <b>reply not understood</b></td><td>Die AH antwortet, aber in einem anderen Format. Den Text dahinter abschreiben und schicken, dann passe ich die Software an.</td></tr>
+  <tr><th class="cb">✓</th><th style="width:38%">Prüfen</th><th>Wie</th></tr>
+  <tr><td class="cb">☐</td><td>Misst die Brücke von Hand?</td><td>[SINGLE] drücken, Wert ablesen. Kommt nichts oder „EXCESS NOISE“: Kabel zum Kraftsensor (gelb an HIGH, schwarz an LOW, kein Schalter).</td></tr>
+  <tr><td class="cb">☐</td><td>GPIB-Adresse ansehen</td><td><b>[SHOW] [FUNC] [GPIB] [ENTER]</b>, mit ⇩ weiterblättern. ADDRESS muss <b>28</b> sein (Werkseinstellung 28,28), ADDRMODE <b>PRI_ONLY</b> (A-48).</td></tr>
+  <tr><td class="cb">☐</td><td>Adresse ändern (nur wenn nötig)</td><td><b>[FUNC] [SELECT] [GPIB] [ADDRESS] 2 8 [ENTER]</b>. Dauerhaft speichern: <b>[STORE] [GPIB] [USERPON] [ENTER]</b> (S. 6-2).</td></tr>
+  <tr><td class="cb">☐</td><td>Gerätecheck mit der neuen Version</td><td>Bei „capacitance: ah2700a“ muss <span class="mono">ok identify: ANDEEN-HAGERLING,AH2700A,…</span> stehen.
+      Dann bei „read“ drei Werte um 1,31 pF. Während eines Lesebefehls muss die AH an der Front „bUsy“ und dann den Wert zeigen.</td></tr>
+  <tr><td class="cb">☐</td><td>identify: <b>Timeout</b></td><td>Die AH antwortet über GPIB nicht: Adresse (siehe oben), GPIB-Kabel, steckt das Kabel an der richtigen Buchse (GPIB, nicht seriell)?</td></tr>
+  <tr><td class="cb">☐</td><td>read: <b>reply not understood</b></td><td>Die AH antwortet, aber in unerwartetem Format. Die komplette Zeile schicken.</td></tr>
 </table>
+<p>Was die Software beim Öffnen an der AH einstellt: <span class="mono">FIELD OFF,ON,9,9,ON,OFF</span> (Antwort in einer Zeile mit Fehlercode, A-41), beim Start der Messung
+<span class="mono">FR 1000</span>, <span class="mono">V 1</span>, <span class="mono">AV 4</span> (Mittelung 4 ≈ 0,6 s bei 1 kHz, Tabelle 4-1). Gemessen wird mit <span class="mono">SINGLE</span> (S. 6-2).</p>
+<p><b>Aus dem Handbuch zum Thema Masse (S. 6-1):</b> Alle verbundenen Geräte müssen über den Schutzleiter ihres Netzkabels geerdet sein, sonst kann die GPIB-Schnittstelle
+beim Abstecken beschädigt werden. Also auch deshalb: kein Trenntrafo ohne Schutzleiter.</p>
 
 <h2>4 Was du mir schicken solltest</h2>
 <table>

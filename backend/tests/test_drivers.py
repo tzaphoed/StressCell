@@ -114,7 +114,7 @@ def test_ah2550_keeps_1kHz():
     assert io.log == ["V 1.0000"]
     io = Rec()
     AHBridge(io, "2700A").configure(5000, 1.0)
-    assert io.log == ["FR 5000.0", "V 1.0000"]
+    assert io.log == [AHBridge.FIELDS, "FR 5000.0", "V 1.0000"]
 
 
 def test_e4980_scales_to_pF_and_rejects_status():
@@ -308,15 +308,16 @@ def test_ah_read_falls_back_and_remembers_the_command():
     class IO(Rec):
         def query(self, c):
             self.log.append(c)
-            if c == "Q":
+            if c == "SINGLE":
                 raise IOError("timeout")
             return "C= 1.312 PF L= 0.0001 NS V= 1.0 V"
 
     io = IO()
     ah = AHBridge(io, "2700A")
-    assert ah.read()["C_pF"] == 1.312 and io.log == ["Q", "SINGLE"]
+    assert io.log == [AHBridge.FIELDS]                             # Antwortformat beim Öffnen festlegen
+    assert ah.read()["C_pF"] == 1.312 and io.log[1:] == ["SINGLE", "Q"]
     ah.read()
-    assert io.log[-1] == "SINGLE" and io.log.count("Q") == 1     # danach nur noch der funktionierende Befehl
+    assert io.log[-1] == "Q" and io.log.count("SINGLE") == 1     # danach nur noch der funktionierende Befehl
 
 
 def test_ah_read_reports_what_came_back():
@@ -327,6 +328,29 @@ def test_ah_read_reports_what_came_back():
 
 def test_ah2700_identify_asks_the_device():
     io = Rec("ANDEEN-HAGERLING,AH2700A,00123,1.0")
-    assert AHBridge(io, "2700A").identify().startswith("ANDEEN") and io.log == ["*IDN?"]
+    assert AHBridge(io, "2700A").identify().startswith("ANDEEN") and io.log == [AHBridge.FIELDS, "*IDN?"]
     io = Rec()
     assert "no identification" in AHBridge(io, "2550A").identify() and io.log == []
+
+
+@pytest.mark.parametrize("line,C,code,V", [
+    ("00 F= 1000.00 HZ C= 1.31220000 PF L= 0.0000140 NS V= 1.00 V", 1.3122, 0, 1.0),   # FIELD-Message OFF
+    ("07 F= 1000.00 HZ C= 1.31220 PF L= 0.00001 NS V= 1.00 V", 1.3122, 7, 1.0),
+    ("C=843.318636 PF L=0.03721 NS", 843.318636, None, None),                        # FIELD VOLTAGE OFF, Handbuch A-59
+    ("F= 1000.00 HZ C= 1.31220 PF L= 0.00001 NS V= 1.00 V;", 1.3122, None, 1.0),     # Kompatibilitätsmodus
+])
+def test_ah2700_reply_formats_from_manual(line, C, code, V):
+    r = AHBridge.parse(line)
+    assert r["C_pF"] == pytest.approx(C) and r["ah_code"] == code and r["V_exc"] == V
+
+
+def test_ah_reads_next_line_after_blank():
+    class IO(Rec):
+        def __init__(self):
+            super().__init__("")
+            self.lines = ["C= 1.312 PF L= 0.0001 NS V= 1.0 V"]
+
+        def read(self):
+            return self.lines.pop(0)
+
+    assert AHBridge(IO(), "2700A").read()["C_pF"] == 1.312
