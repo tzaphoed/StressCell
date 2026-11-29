@@ -97,6 +97,7 @@ class Supervisor:
         self.history: list[dict] = []
         self.on_guard_abort = lambda reason: None
         self.G_table: list[tuple] = []   # (T, dF/dD, D) aus measure_gain, D darf fehlen
+        self._gain_file = None           # gespeichert, damit ein Neustart die Messungen nicht verliert
         self._T_prev = None
         self._F_prev = None
         self._D_prev = None
@@ -129,6 +130,23 @@ class Supervisor:
         with self.tick_lock:
             self._F_prev = None
             return self.cal.tare(C_pF, T, persist)
+
+    def load_gains(self, path):
+        import json
+        self._gain_file = path
+        try:
+            self.G_table = [tuple(p) for p in json.loads(path.read_text())]
+        except (OSError, ValueError, TypeError):
+            self.G_table = []
+
+    def add_gain(self, T, G, D):
+        self.G_table.append((T, G, D))
+        if self._gain_file is not None:
+            import json
+            try:
+                self._gain_file.write_text(json.dumps(self.G_table[-500:]))
+            except OSError:
+                log.exception("could not save the dF/dD table")
 
     def G_at(self, T, D=None):
         """dF/dD bei T und Offset D, nur nahe einem gemessenen Punkt: innerhalb von 2 K und
@@ -228,6 +246,8 @@ class Supervisor:
         out = {"T_ac_K": None, "F_ac_N": None, "dT_dsigma_K_MPa": None, "phi_RC_deg": None,
                "theta_stack": None, "G_used": None, "T_2f_K": None, "dT_dsigma_signed_K_MPa": None}
         T = s.get("T_sample", s.get("T"))
+        if T is not None:
+            out["G_used"] = self.G_at(T, s.get("D_set"))   # auch ohne Lock-in-Wert anzeigen
         if s.get("R") is None or T is None or not s.get("V_ac"):
             return out
         if s.get("f_ac") and s.get("theta") is not None:

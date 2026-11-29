@@ -36,6 +36,8 @@ class Stack:
         self.cal = cal or ForceCalibration.load(cfg["paths"]["calibration_dir"] / cfg["capacitance"]["calibration"])
         self.safety = Safety(inst, cfg, persist=not simulated)
         self.supervisor = Supervisor(inst, self.safety, self.cal, cfg, clock, publish)
+        if not simulated and "log_dir" in cfg.get("paths", {}):
+            self.supervisor.load_gains(cfg["paths"]["log_dir"] / "gain_table.json")
         self.supervisor.recorder = Recorder(cfg, self.cal)
         self.runner = Runner(self)
         self.supervisor.on_guard_abort = lambda why: self.runner.stop(f"guard: {why}")

@@ -460,7 +460,7 @@ class Interpreter:
         T = s.get("T_sample", s.get("T"))
         if T is None:
             raise StepError("measure_gain: no temperature reading")
-        c.sup.G_table.append((T, G, D0))           # D0: gilt nur nahe diesem Offset
+        c.sup.add_gain(T, G, D0)                   # D0: gilt nur nahe diesem Offset. Wird gespeichert
         c.log(f"measure_gain: dF/dD = {G:.4f} N/V at {T:.2f} K")
 
     def op_frequency_sweep(self, st):

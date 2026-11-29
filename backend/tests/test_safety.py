@@ -855,3 +855,15 @@ def test_measure_gain_refuses_when_force_already_at_limit(stack):
     stack.supervisor.tick()
     with pytest.raises(StepError, match="Tare"):
         run_steps(stack, {"op": "measure_gain", "step": 4, "settle": 2})
+
+
+def test_gain_table_survives_a_restart(tmp_path, stack):
+    sup = stack.supervisor
+    f = tmp_path / "gain_table.json"
+    sup.load_gains(f)                                            # noch keine Datei: leer
+    assert sup.G_table == []
+    sup.add_gain(305.0, 0.21, 0.0)
+    from core.supervisor import Supervisor
+    other = Supervisor.__new__(Supervisor)
+    other.load_gains(f)                                          # wie nach einem Neustart
+    assert other.G_table == [(305.0, 0.21, 0.0)]
