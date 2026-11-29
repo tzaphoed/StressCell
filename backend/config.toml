@@ -208,6 +208,8 @@ bleeder_fitted = false    # erst true, wenn er wirklich eingebaut ist
 
 [instruments.compression]
 terminals = "front"       # front | rear: Buchsen am Keithley 2400/2450, umgeschaltet nur bei Ausgang aus
+protection_V = 20         # Keithley 2400/2410/2420: V-Source Protection im Gerät (20, 40, ... 160 V), setzt die Software
+                          # bei jedem Start. Hält auch, wenn der Rechner abstürzt. Leer = am Gerät lassen
 # Druckstapel: Adern braun (+) und blau (-).
 source = "smu"
 model = "keithley2400"    # keithley2400 | keithley2410 | keithley2420 | keithley2450 | keithley2600 | b2900

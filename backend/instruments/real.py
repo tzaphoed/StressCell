@@ -617,7 +617,7 @@ def _smu_channel(pool, cc):
     comp = float(cc.get("compliance_A", 6e-3))
     addr = cc["address"]
     if model in ("keithley2400", "keithley2410", "keithley2420"):
-        return sources.Keithley2400Channel(pool.get(addr), comp, cc.get("terminals"))
+        return sources.Keithley2400Channel(pool.get(addr), comp, cc.get("terminals"), cc.get("protection_V"))
     if model == "keithley2450":
         return sources.Keithley2450Channel(pool.get(addr), comp, cc.get("terminals"))
     if model == "keithley2600":

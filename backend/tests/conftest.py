@@ -40,6 +40,7 @@ def cfg(tmp_path):
     c["limits"].update(force_max_N=20.0, B_max=9.0)
     c["sample"].update(area_mm2=0.1, length_mm=1.0)
     c["mode"].update(ppms_read=True, ppms_control=True, ppms_emergency_hold=True)
+    c["instruments"].get("compression", {}).pop("protection_V", None)   # eigener Test, nachgebaute Geräte kennen es nicht
     c["cell_thermometer"].update(curve_in="device", calibration="cernox.340")
     return c
 

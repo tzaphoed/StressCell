@@ -46,7 +46,7 @@ mit Gain 100 also 60 µV am SR830. Bei 10 K und 1 mK sind es wenige nV: dort Gai
 Schutzschichten, von außen nach innen:
 
 1. **`read_only = true`**: Jeder Setzbefehl wird abgelehnt. Erst alles lesen, dann weiter.
-2. **Keithley 2400, Spannungsschutz am Gerät** (V-Source Protection, über CONFIG › SOURCE V): **20 V** (kleinste Stufe). Das ist die Hardwaregrenze, falls die Software versagt. StressCell setzt sie nicht zurück.
+2. **Keithley 2400, Spannungsschutz im Gerät** (V-Source Protection) **20 V**: setzt StressCell bei jedem Start (`protection_V = 20`) und liest ihn zurück. Hält auch, wenn der Rechner abstürzt.
 3. **`[limits] drive_cap_V`**: eigene Obergrenze je Stapel. Die Kraft kann nie größer werden als etwa **1,3 N/V × drive_cap_V** (Datenblatt: Blockierkraft 170 N bei 140 V). Also
    `drive_cap_V = zulässige Spannung × Querschnitt / 1,3 N/V`. Beispiel: 0,1 mm², 30 MPa → 3 N → **2,3 V**.
 4. **`[limits] force_max_N`**: darüber fährt der Guard den Drive zurück, gemessen an der echten Kraft.
@@ -62,7 +62,7 @@ Ablauf:
 - ☐ Kapazität bei 290 K in Luft ≈ 1,312 pF, PPMS liefert T, B und Kammer, der 350 liefert R an Eingang C
 - ☐ Kalibrierblatt geprüft, `verified = true`
 - ☐ Bleeder eingebaut und nachgemessen, `bleeder_fitted = true`
-- ☐ Spannungsschutz am Keithley 20 V, `drive_cap_V` aus der Probengröße berechnet, `force_max_N` gesetzt
+- ☐ `protection_V = 20` (Keithley), `drive_cap_V` aus der Probengröße berechnet, `force_max_N` gesetzt
 - ☐ `read_only = false`. Ausgänge an bei 0 V, von Hand 1 V Drive: Hat die Kraft das richtige Vorzeichen? Druck: D < 0, F < 0
 - ☐ dF/dD messen (`measure_gain`), dann „Kraft halten“ mit 0,5 N
 - ☐ Oszilloskop am Zugstapel: AC-Amplitude und Phase gegen Rechnung, `gain_verified = true`

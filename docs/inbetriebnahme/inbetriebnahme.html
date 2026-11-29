@@ -127,7 +127,7 @@ Lake Shore 350. Stand: Probe 310 × 170 µm², 1 mm frei. Messrechner und PPMS-R
 <table>
   <tr><th style="width:15%">Gerät</th><th style="width:47%"><span class="tag hand">VON HAND</span> einmal am Gerät</th><th><span class="tag">SOFTWARE</span> bei jedem Start bzw. Befehl</th></tr>
   <tr><td><b>Keithley 2400</b></td>
-      <td>GPIB-Adresse <b>24</b>, Sprache <b>SCPI</b> (MENU › COMMUNICATION).<br><b>V-Source Protection 20 V</b> (CONFIG › SOURCE V): Hardwaregrenze, falls die Software versagt.</td>
+      <td>GPIB-Adresse <b>24</b>, Sprache <b>SCPI</b> (MENU › COMMUNICATION).<br><b>V-Source Protection 20 V</b>: setzt die Software bei jedem Start (<span class="mono">protection_V = 20</span>) und prüft sie. Grenze im Gerät, hält auch bei Absturz des Rechners.</td>
       <td>Frontbuchsen (nur bei Ausgang aus), Spannungsquelle, Bereich 200 V, Strombegrenzung 6 mA, Ausgang aus = 0 V statt offen, Spannung in Rampen, Ausgang an/aus.</td></tr>
   <tr><td><b>SR830 #1</b></td>
       <td>GPIB-Adresse <b>8</b>, Interface GPIB.<br>Eingang <b>A</b>, Shield <b>Float</b>, Coupling <b>AC</b> (blockt Gleichspannung, sonst Overload; ab etwa 5 Hz ohne Nachteil).<br>
@@ -212,7 +212,7 @@ Lake Shore 350. Stand: Probe 310 × 170 µm², 1 mm frei. Messrechner und PPMS-R
 
 <div class="step"><h3><span class="num">3</span>Erste Spannung (Raumtemperatur, Luft)</h3>
 <ol class="steps">
-  <li>Keithley: V-Source Protection 20 V geprüft. config.toml: <span class="mono">read_only = false</span>, neu starten.</li>
+  <li>config.toml: <span class="mono">read_only = false</span>, neu starten.</li>
   <li>Seite <b>Zelle</b> › <b>Ausgänge an</b> (beide auf 0 V). Dann <b>Drive D = −1 V</b> setzen (Druck): Die Kraft muss <b>negativ</b> werden.
       D = +1 V: positiv. Stimmt das Vorzeichen nicht, sofort <b>Drive auf 0</b> und Kalibrierdatei prüfen.</li>
   <li><b>dF/dD messen</b>. Die Software wählt den Schritt so, dass er in die 1,2 V passt. Erwartet: deutlich unter 1 N/V, weil Probe und Kleber nachgeben.</li>

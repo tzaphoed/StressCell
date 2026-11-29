@@ -169,13 +169,24 @@ class Keithley2400Channel(SoftRampSource):
     """Keithley 2400, 2410, 2420, 2440 (SCPI). Der 2410 hat einen 1000-V-Bereich: die Grenze
     setzt hier V_ABS_MAX und das Fenster, nicht das Gerät."""
 
-    def __init__(self, io, compliance_A=6e-3, terminals=None):
+    PROT_LEVELS = (20, 40, 60, 80, 100, 120, 160)    # V-Source Protection des 2400, darüber NONE
+
+    def __init__(self, io, compliance_A=6e-3, terminals=None, protection_V=None):
         super().__init__()
         self.io = io
         io.write("*CLS")
         select_terminals(io, terminals)
         io.write(":SOUR:FUNC VOLT")
         io.write(":SOUR:VOLT:RANG 200")
+        if protection_V:
+            # Grenze im Gerät: hält auch, wenn die Software abstürzt. Nächste Stufe >= Wunsch.
+            lvl = next((v for v in self.PROT_LEVELS if v >= float(protection_V)), None)
+            if lvl is None:
+                raise ValueError(f"protection_V = {protection_V}: the 2400 offers {self.PROT_LEVELS} V")
+            io.write(f":SOUR:VOLT:PROT {lvl}")
+            got = float(io.query(":SOUR:VOLT:PROT?"))
+            if abs(got - lvl) > 0.5:
+                raise RuntimeError(f"Keithley V-source protection reads {got:g} V, wanted {lvl} V")
         io.write(f":SENS:CURR:PROT {compliance_A:g}")
         io.write(":SENS:FUNC 'CURR'")
         io.write(":FORM:ELEM VOLT,CURR")

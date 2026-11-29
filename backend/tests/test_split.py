@@ -69,6 +69,18 @@ def test_keithley2400_channel_setup_and_ramp():
         ch.set_voltage(250.0)
 
 
+def test_keithley2400_sets_and_checks_voltage_protection():
+    io = IO({":SOUR:VOLT?": "0.0", ":OUTP?": "0", ":SOUR:VOLT:PROT?": "+2.000000E+01"})
+    sources.Keithley2400Channel(io, 6e-3, protection_V=20)._stop.set()
+    assert ":SOUR:VOLT:PROT 20" in io.log
+    io = IO({":SOUR:VOLT?": "0.0", ":OUTP?": "0", ":SOUR:VOLT:PROT?": "+2.000000E+01"})
+    sources.Keithley2400Channel(io, 6e-3, protection_V=15)._stop.set()
+    assert ":SOUR:VOLT:PROT 20" in io.log                       # nächste Stufe darüber
+    io = IO({":SOUR:VOLT?": "0.0", ":OUTP?": "0", ":SOUR:VOLT:PROT?": "+1.600000E+02"})
+    with pytest.raises(RuntimeError, match="protection"):
+        sources.Keithley2400Channel(io, 6e-3, protection_V=20)    # Gerät hat es nicht übernommen
+
+
 def test_keithley_terminals_switch_only_with_output_off():
     io = IO({":SOUR:VOLT?": "0.0", ":OUTP?": "0", ":ROUT:TERM?": "REAR"})
     ch = sources.Keithley2400Channel(io, 6e-3, "front")
