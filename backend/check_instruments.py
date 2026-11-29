@@ -74,6 +74,8 @@ def main():
     i = cfg["instruments"]
     out(f"StressCell instrument check {datetime.now():%Y-%m-%d %H:%M:%S}")
     out(f"config: {cfg['paths']['config']}")
+    ver = Path(cfg["paths"]["config"]).resolve().parent.parent / "VERSION.txt"
+    out(f"version: {ver.read_text(encoding='ascii', errors='replace').strip() if ver.is_file() else 'source checkout'}")
 
     out("\n[VISA] resources visible on this computer")
     try:

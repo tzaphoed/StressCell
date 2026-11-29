@@ -30,6 +30,10 @@ jobs:
         run: python -m pytest -q backend
       - name: exe bauen
         run: pyinstaller packaging/stresscell.spec --noconfirm
+      - name: Version ins Paket
+        shell: pwsh
+        run: |
+          "${{ github.sha }} $(Get-Date -Format 'yyyy-MM-dd HH:mm') UTC" | Out-File -Encoding ascii dist\StressCell\VERSION.txt
       - name: exe starten (Simulation) und Oberfläche abfragen
         shell: pwsh
         run: |
