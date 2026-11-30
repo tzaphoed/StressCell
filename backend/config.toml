@@ -114,6 +114,7 @@ tc_sign = 1.0             # Polung Thermoelement + SR560: so, dass Zug weit weg 
 bridge_guard_frac = 0.03  # mit AH-Brücke: Detektion nicht näher als 3 % an k x 1 kHz
 G_drive_tol_V = 10.0      # dF/dD gilt nur bis so weit vom Offset, an dem es gemessen wurde
 auto_sensitivity = true   # SR830: Messbereich selbst nachführen, NUR solange StressCell die Anregung führt (AC an)
+force_avg_n = 6            # mit laufender Anregung: Kraftregler und Bruch-Erkennung mitteln über so viele Messwerte
 configure_on_start = false  # false: beim Start an den Lock-ins nichts umschalten (Eingang, tau, SINE OUT bleiben).
                           # Eingang, Kopplung, tau und Messbereich setzt StressCell erst bei "AC an" oder "Lock-in setzen".
                           # true: beim Start SINE OUT auf Minimum und tau nach Config (nach einem Absturz sicherer)

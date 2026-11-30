@@ -109,6 +109,7 @@ class Supervisor:
         self.on_guard_abort = lambda reason: None
         self.G_table: list[tuple] = []   # (T, dF/dD, D) aus measure_gain, D darf fehlen
         self._errors: dict[str, str] = {}  # letzter Lesefehler je Gerät, für Meldungen mit Grund
+        self._F_hist: list[float] = []   # letzte Kraftwerte: Mittelwert, solange die Anregung die Kraft schwingen lässt
         self._gain_file = None           # gespeichert, damit ein Neustart die Messungen nicht verliert
         self._T_prev = None
         self._F_prev = None
@@ -366,6 +367,7 @@ class Supervisor:
         # Kraft und Thermokraft mit der Temperatur der Zelle, wenn es ein Zellthermometer gibt
         s["T_sample"] = s["T_cell"] if s["T_cell"] is not None else s["T"]
         s["F"] = self.cal.force_from_C(s["C_pF"], s["T_sample"])
+        s["F_ctrl"] = self._smoothed_F(s["F"])
         s["stress_MPa"] = s["F"] / self.area if s["F"] is not None else None
         if s["T"] is not None:
             if self._T_prev is not None and now > self._T_prev[0]:
@@ -430,6 +432,19 @@ class Supervisor:
         else:
             self._edges.discard(key)
             self.alarms.clear(key)
+
+    def _smoothed_F(self, F):
+        """Mit laufender Anregung sieht die AH die Kraftschwingung als Streuung (bis ±F_ac). Regler und
+        Bruch-Erkennung nehmen dann den Mittelwert über ac.force_avg_n Messwerte. Ohne Anregung: Rohwert."""
+        n = int(self.cfg.get("ac", {}).get("force_avg_n", 6))
+        if F is None:
+            return None
+        if not self.safety.ac_V or n <= 1:
+            self._F_hist.clear()
+            return F
+        self._F_hist.append(F)
+        del self._F_hist[:-n]
+        return sum(self._F_hist) / len(self._F_hist)
 
     def _why_no_T(self, s) -> str:
         """Grund für die fehlende Temperatur, damit niemand raten muss."""
@@ -511,7 +526,7 @@ class Supervisor:
 
         # Probe gerissen: |F| fällt, der Drive erklärt das nicht, und es bleibt so. Zwei Takte,
         # damit ein Rauschausreißer nichts latcht. Schwelle mit dem gemessenen Rauschen.
-        F, Fp, Dp = s["F"], self._F_prev, self._D_prev
+        F, Fp, Dp = s.get("F_ctrl", s["F"]), self._F_prev, self._D_prev   # mit Anregung gemittelt
         Dn = s["V_T"] - s["V_C"] if s["V_T"] is not None and s["V_C"] is not None else None
         pend = self._break_pending
         self._break_pending = None
@@ -627,7 +642,7 @@ class Supervisor:
         if not fl.enabled or s["D_set"] is None or epoch != sf.epoch:
             return
         Dnow = (s["V_T"] or 0.0) - (s["V_C"] or 0.0)
-        D = fl.step(s["F"], s["D_set"], Dnow, math.sqrt(self._noise2))
+        D = fl.step(s.get("F_ctrl", s["F"]), s["D_set"], Dnow, math.sqrt(self._noise2))
         if fl.fault:
             self._note("force_loop", f"{fl.fault} Force loop stopped, drive held.")
             self._abort("force loop")

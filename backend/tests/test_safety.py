@@ -867,3 +867,13 @@ def test_gain_table_survives_a_restart(tmp_path, stack):
     other = Supervisor.__new__(Supervisor)
     other.load_gains(f)                                          # wie nach einem Neustart
     assert other.G_table == [(305.0, 0.21, 0.0)]
+
+
+def test_force_is_averaged_for_the_loop_while_ac_runs(stack):
+    sup = stack.supervisor
+    assert sup._smoothed_F(1.0) == 1.0                              # ohne Anregung: Rohwert
+    stack.safety.ac_V = 0.65
+    vals = [sup._smoothed_F(-0.45 + d) for d in (0.2, -0.2, 0.2, -0.2, 0.2, -0.2)]
+    assert vals[-1] == pytest.approx(-0.45)                         # Schwingung der Anregung mittelt sich weg
+    stack.safety.ac_V = 0.0
+    assert sup._smoothed_F(-0.25) == -0.25 and sup._F_hist == []
