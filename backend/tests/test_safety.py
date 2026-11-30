@@ -892,3 +892,27 @@ def test_force_calibration_uses_lagged_temperature(stack):
         T = sup._lagged_T(240.0, float(t))
     assert T == pytest.approx(240.0, abs=0.01)
     assert sup._lagged_T(None, 1300.0) is None
+
+
+def _run_loop(hold_s, n_avg=6, G_true=0.2, ticks=200):
+    """Zelle mit dF/dD = G_true, Kraftanzeige als gleitender Mittelwert über n_avg Takte (wie mit AC)."""
+    from core.control import ForceLoop
+    cfg = {"G0_N_per_V": 0.5, "G_min": 0.05, "G_max": 5.0, "lambda": 0.5, "stall_V": 30.0, "stall_N": 0.6,
+           "against_V": 4.0, "max_step_V": 2.0, "settle_V": 0.5, "default_tol_N": 0.1}
+    fl = ForceLoop(cfg)
+    fl.start(-0.5, 0.1)
+    D, hist, Fs = 0.0, [], []
+    for t in range(ticks):
+        hist = (hist + [G_true * D])[-n_avg:]
+        F = sum(hist) / len(hist)
+        new = fl.step(F, D, D, 0.0, now=float(t), hold_s=hold_s)
+        if new is not None:
+            D = new
+        Fs.append(G_true * D)
+    return Fs
+
+
+def test_force_loop_waits_for_the_averaged_reading_and_does_not_ring():
+    Fs = _run_loop(hold_s=3.0 + 6)
+    assert min(Fs) > -0.5 - 0.15                                   # kein Überschwingen über die Toleranz hinaus
+    assert abs(Fs[-1] + 0.5) <= 0.1

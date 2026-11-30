@@ -78,14 +78,15 @@ sealed_states = ["Purged and Sealed", "Vented and Sealed", "Sealed (condition un
 
 [force_loop]
 G0_N_per_V = 0.5         # Startwert dF/dD, wird im Lauf nachgeführt
-G_min = 0.02
+G_min = 0.05             # kleinstes dF/dD, das der Regler annimmt: kleiner = größere Schritte
 G_max = 5.0
 lambda = 0.5             # Schrittweite relativ zum vollen Korrekturschritt
 stall_V = 30.0            # so viel Drive in einer Richtung ohne stall_N Kraftänderung: Probe nicht mehr im Kraftfluss
 stall_N = 0.6
 against_V = 4.0           # so viel Drive, bis eine Gegenbewegung als falsches Vorzeichen zählt
 max_step_V = 2.0         # größter Drive-Schritt je Regelschritt
-settle_V = 0.5           # erst nachregeln, wenn die Rampe so nah am Ziel ist
+settle_V = 0.5           # ohne hold_s: erst nachregeln, wenn die Rampe so nah am Ziel ist
+hold_s = 3.0             # nach jedem Schritt so lange warten, bis die AH ihn sieht. Mit AC kommen force_avg_n Takte dazu
 default_tol_N = 0.05
 
 [ac]

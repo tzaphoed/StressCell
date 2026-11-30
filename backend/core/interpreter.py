@@ -349,7 +349,8 @@ class Interpreter:
             raise StepError("force target must be finite")
         if abs(F) > self.lim["force_max_N"]:
             raise StepError(f"|F| = {abs(F):g} N above force_max_N = {self.lim['force_max_N']} N")
-        c.sup.force.start(F, tol)
+        s0 = c.snapshot()
+        c.sup.force.start(F, tol, G=c.sup.G_at(s0.get("T_sample", s0.get("T")), s0.get("D_set")))
 
         def done(s):
             return s.get("F") is not None and abs(s["F"] - F) <= tol

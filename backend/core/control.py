@@ -36,8 +36,9 @@ class ForceLoop:
         self._dir = 0
         self._F_start = None
         self._travel = 0.0
+        self._t_arrive = None
 
-    def start(self, target: float, tol: float | None = None):
+    def start(self, target: float, tol: float | None = None, G: float | None = None):
         if not math.isfinite(float(target)):
             raise ValueError("force target must be finite")
         self.target = float(target)
@@ -48,6 +49,10 @@ class ForceLoop:
         self._dir = 0
         self._F_start = None
         self._travel = 0.0
+        self._t_arrive = None
+        if G is not None and math.isfinite(G) and G > 0:
+            # gemessenes dF/dD als Startwert: ein zu kleines G gibt zu große Schritte und Schwingen
+            self.G = min(self.c["G_max"], max(self.c["G_min"], float(G)))
 
     def stop(self):
         self.enabled = False
@@ -67,11 +72,23 @@ class ForceLoop:
                 self.fault = "Force does not follow the drive: sample or epoxy failure suspected."
             self._F_start, self._travel = F, 0.0
 
-    def step(self, F, D_set: float, D_now: float, noise: float = 0.0) -> float | None:
-        """Neuer Drive oder None, wenn gerade nichts zu tun ist."""
+    def step(self, F, D_set: float, D_now: float, noise: float = 0.0, now: float | None = None,
+             hold_s: float = 0.0) -> float | None:
+        """Neuer Drive oder None, wenn gerade nichts zu tun ist.
+        hold_s: nach dem Ankommen der Rampe so lange warten, bis die Kraftanzeige den Schritt sieht
+        (Messzeit der AH, Mittelung bei laufender Anregung). Ohne das regelt der Integrator auf alte
+        Werte, schätzt dF/dD zu klein und schwingt auf."""
         if not self.enabled or F is None or not math.isfinite(F):
             return None
-        if abs(D_set - D_now) > self.c["settle_V"]:
+        if now is not None and hold_s > 0:
+            if abs(D_set - D_now) > 0.02:
+                self._t_arrive = None
+                return None
+            if self._t_arrive is None:
+                self._t_arrive = now
+            if now - self._t_arrive < hold_s:
+                return None
+        elif abs(D_set - D_now) > self.c["settle_V"]:
             return None
         self.error = self.target - F
         if self._F_ref is not None:
@@ -87,6 +104,7 @@ class ForceLoop:
         if abs(self.error) <= 0.5 * self.tol:
             return None
         self._F_ref, self._D_ref = F, D_set
+        self._t_arrive = None
         step = self.c["lambda"] * self.error / self.G
         m = self.c["max_step_V"]
         return D_set + max(-m, min(m, step))

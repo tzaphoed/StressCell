@@ -659,7 +659,10 @@ class Supervisor:
         if not fl.enabled or s["D_set"] is None or epoch != sf.epoch:
             return
         Dnow = (s["V_T"] or 0.0) - (s["V_C"] or 0.0)
-        D = fl.step(s.get("F_ctrl", s["F"]), s["D_set"], Dnow, math.sqrt(self._noise2))
+        hold = float(fl.c.get("hold_s", 2.0))
+        if self.safety.ac_V:                          # gemittelte Kraft: erst wenn der Mittelwert den Schritt ganz sieht
+            hold += int(self.cfg.get("ac", {}).get("force_avg_n", 6)) * float(self.cfg["monitor"]["tick_s"])
+        D = fl.step(s.get("F_ctrl", s["F"]), s["D_set"], Dnow, math.sqrt(self._noise2), now=s["t"], hold_s=hold)
         if fl.fault:
             self._note("force_loop", f"{fl.fault} Force loop stopped, drive held.")
             self._abort("force loop")
