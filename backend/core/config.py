@@ -49,9 +49,28 @@ def missing_keys(cfg: dict, template: Path | None = None) -> list[str]:
 
 def resolve_paths(cfg: dict, root: Path) -> None:
     for key in ("data_dir", "log_dir", "calibration_dir", "sequence_dir"):
-        p = Path(os.path.expandvars(os.path.expanduser(str(cfg["paths"][key]))))
+        raw = os.path.expandvars(os.path.expanduser(str(cfg["paths"][key])))
+        if os.name != "nt" and len(raw) > 2 and raw[1] == ":":
+            raw = raw[2:].lstrip("/\\") or "."            # Windows-Laufwerk auf anderen Systemen: relativ nehmen
+        p = Path(raw)
         if not p.is_absolute():
             p = (root / p).resolve()
         p.mkdir(parents=True, exist_ok=True)
         cfg["paths"][key] = p
     (cfg["paths"]["log_dir"] / "cell").mkdir(exist_ok=True)
+    seed_calibrations(cfg["paths"]["calibration_dir"])
+
+
+def seed_calibrations(target: Path) -> None:
+    """Kalibrierdateien aus dem Programmordner in den Datenordner kopieren, wenn sie dort fehlen.
+    Vorhandene Dateien (auch geänderte, Tare, dF/dD) bleiben unangetastet."""
+    import shutil
+    source = BACKEND_DIR.parent / "calibrations"
+    try:
+        if source.resolve() == Path(target).resolve() or not source.is_dir():
+            return
+        for f in source.iterdir():
+            if f.is_file() and not (Path(target) / f.name).exists():
+                shutil.copy2(f, Path(target) / f.name)
+    except OSError:
+        pass

@@ -39,8 +39,12 @@ def cfg(tmp_path):
     # Probe, Grenzen und PPMS-Rolle sind Laborwerte in config.toml. Die Tests laufen mit festen Werten.
     c["limits"].update(force_max_N=20.0, B_max=9.0)
     c["sample"].update(area_mm2=0.1, length_mm=1.0)
-    c["mode"].update(ppms_read=True, ppms_control=True, ppms_emergency_hold=True)
+    c["mode"].update(ppms_read=True, ppms_control=True, ppms_emergency_hold=True, simulate=True, read_only=False)
     c["instruments"].get("compression", {}).pop("protection_V", None)   # eigener Test, nachgebaute Geräte kennen es nicht
+    c["ac"]["gain_verified"] = False                 # Tests prüfen die Sperren selbst, Laborwerte egal
+    for ch in ("tension", "compression"):
+        c["instruments"].get(ch, {})["bleeder_fitted"] = False
+    c["instruments"]["lockin2"] = ""
     c["cell_thermometer"].update(curve_in="device", calibration="cernox.340")
     return c
 

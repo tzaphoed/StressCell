@@ -6,13 +6,16 @@ host = "127.0.0.1"
 port = 8020
 
 [paths]
-data_dir = "../data"
-log_dir = "../logs"
-calibration_dir = "../calibrations"
+# Daten außerhalb des Programmordners: eine neue Version einfach entpacken, nichts kopieren.
+# Kalibrierungen werden beim ersten Start aus dem Programmordner hierher kopiert, danach gilt die Kopie hier
+# (dort liegen auch Tare und dF/dD-Tabelle). Relativer Pfad: relativ zu dieser Datei.
+data_dir = "C:/StressCell-Daten/data"
+log_dir = "C:/StressCell-Daten/logs"
+calibration_dir = "C:/StressCell-Daten/calibrations"
 sequence_dir = "../sequences"
 
 [mode]
-simulate = true          # true: Simulation, false: echte Geräte
+simulate = false         # true: Simulation, false: echte Geräte. Labor: false (Simulation.bat startet trotzdem simuliert)
 sim_speed = 10.0         # Zeitraffer der Simulation
 read_only = false        # true: nur lesen, jeder Setzbefehl wird abgelehnt
 ppms_read = false        # PPMS-Daten lesen (T, B, Kammer) über MultiPyVu. false: keine Verbindung zum PPMS-Rechner.
@@ -97,7 +100,7 @@ gain = 1.414              # V Spitze am Stapel je V rms am Ausgang bei tiefer Fr
                           # Mit Tegam 2350: 70,7. Mit dem Oszilloskop am Stapel messen!
 series_R_ohm = 730.0      # R2 plus 50 Ohm Ausgang. Ergibt den RC-Tiefpass, die Software rechnet ihn heraus.
                           # SR830: R2 = 680 Ohm -> 730 Ohm, Ecke ca. 70 Hz bei 3,1 uF. SR860: 240 Ohm -> 290 Ohm.
-gain_verified = false     # ohne true läuft an echten Geräten keine Anregung
+gain_verified = true      # ohne true läuft an echten Geräten keine Anregung. Labor: mit Oszilloskop geprüft
 V_max = 2.5               # größte Spitzenspannung am Stapel. Für NiMnSn reichen 0,3 bis 2 V
 current_max_A = 5e-3      # Datenblatt: 10 mA nicht überschreiten. Halber Wert als Reserve
 f_min_Hz = 1.0
@@ -179,7 +182,7 @@ lockin_vrms_max = 5.0     # SR860: 2, SR830/SR7265: 5. Mit R2 hält das den Stro
 
 # 2f gleichzeitig: zweiter Lock-in, nur Detektion. Referenz: TTL-Ausgang des ersten an REF IN des
 # zweiten, Signal vom SR560 per BNC-T an beide Eingänge. Leer lassen, wenn es keinen gibt.
-lockin2 = ""              # z. B. "GPIB0::9::INSTR" (zweiter SR830 auf 9 umstellen, Werk ist auch 8)
+lockin2 = "GPIB0::9::INSTR"  # zweiter SR830 für 2f (TTL OUT von #1 an REF IN). "" = keiner
 lockin2_model = "sr830"   # sr830 | sr860 | sr865 | sr7265 | sr7270
 lockin2_harmonic = 2
 
@@ -220,7 +223,7 @@ amp_gain_verified = false
 # source: rp100 | smu | hv_amp | ac_only | grounded
 source = "ac_only"        # Aufbau A: nur AC über R2, Gleichspannung 0 V
 bleeder_R_ohm = 9.5e5     # Entladewiderstand parallel zum Stapel, >= 500 V Spannungsfestigkeit. Gemessen: 950 kOhm
-bleeder_fitted = false    # erst true, wenn er wirklich eingebaut ist
+bleeder_fitted = true     # eingebaut, 950 kOhm gemessen
 
 [instruments.compression]
 terminals = "front"       # front | rear: Buchsen am Keithley 2400/2450, umgeschaltet nur bei Ausgang aus
@@ -234,7 +237,7 @@ channel = 1               # keithley2600: "a" oder "b", b2900: 1 oder 2
 compliance_A = 6e-3       # Hardware-Strombegrenzung der SMU
 series_R_ohm = 15000.0    # R1 in der Anschlussbox, wie im RP100
 bleeder_R_ohm = 9.5e5     # gemessen: 950 kOhm
-bleeder_fitted = false
+bleeder_fitted = true     # eingebaut, 950 kOhm gemessen
 # Für hv_amp zusätzlich: gain (V am Stapel je V Aux), gain_verified, aux (Nummer), lockin_model
 
 [sim]

@@ -21,8 +21,13 @@ Was zusätzlich auf dem Messrechner sein muss
   NI-VISA bzw. NI-488.2 für die GPIB-Karte (Treiber von National Instruments, lässt sich nicht
   mitliefern). Ohne ihn sieht das Programm nur serielle und Netzwerkgeräte.
 
+Neue Version
+  Einfach in einen neuen Ordner entpacken. Nichts kopieren: Messdaten, Protokolle, Kalibrierungen,
+  Tare und dF/dD-Tabelle liegen in C:\StressCell-Daten (beim ersten Start angelegt). Die Einstellungen
+  stehen in backend\config.toml und kommen mit jeder Version richtig mit.
+
 Was wo liegt
   backend\config.toml   Geräte, Grenzen, Probe. Vor dem ersten Einsatz durchgehen!
-  calibrations\         Kraftkalibrierung der Zelle und Cernox-Kurve
-  data\, logs\          Messdaten und Protokolle (legt das Programm an)
+  calibrations\         Vorlage. Beim ersten Start nach C:\StressCell-Daten\calibrations kopiert, dort gilt sie
+  C:\StressCell-Daten   data\ (Messdaten), logs\ (Protokolle, dF/dD), calibrations\ (Kalibrierung, Tare)
   docs\                 StressCell_Inbetriebnahme.pdf (zuerst lesen), Handbuch (auch unter Hilfe, F1), Checkliste
