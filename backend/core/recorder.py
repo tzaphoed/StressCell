@@ -21,7 +21,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-COLUMNS = ("wall", "time", "t_s", "note", "T", "T_cell", "R_cell", "T_eff", "B", "chamber",
+COLUMNS = ("wall", "time", "t_s", "note", "T", "T_cell", "R_cell", "T_force", "T_eff", "B", "chamber",
            "F", "F_ctrl", "stress_MPa", "C_pF", "loss", "V_T", "V_C", "I_T", "I_C", "D_set", "vmin", "vmax",
            "f_ac", "V_ac", "X", "Y", "R", "theta", "theta_stack", "T_ac_K", "F_ac_N", "G_used",
            "dT_dsigma_K_MPa", "dT_dsigma_signed_K_MPa", "dT_dc_K", "X2", "Y2", "R2", "theta2", "T_2f_K", "force_target", "alarms")

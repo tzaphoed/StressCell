@@ -877,3 +877,18 @@ def test_force_is_averaged_for_the_loop_while_ac_runs(stack):
     assert vals[-1] == pytest.approx(-0.45)                         # Schwingung der Anregung mittelt sich weg
     stack.safety.ac_V = 0.0
     assert sup._smoothed_F(-0.25) == -0.25 and sup._F_hist == []
+
+
+def test_force_calibration_uses_lagged_temperature(stack):
+    sup = stack.supervisor
+    sup.cfg["capacitance"]["T_lag_s"] = 0.0
+    assert sup._lagged_T(250.0, 0.0) == 250.0                      # aus: Zellthermometer direkt
+    sup.cfg["capacitance"]["T_lag_s"] = 60.0
+    sup._T_lag = None
+    assert sup._lagged_T(250.0, 0.0) == 250.0
+    T = sup._lagged_T(240.0, 60.0)                                 # Sprung um 10 K, nach einem tau
+    assert T == pytest.approx(250.0 - 10.0 * (1 - __import__("math").exp(-1)), abs=1e-6)
+    for t in range(120, 1200, 60):
+        T = sup._lagged_T(240.0, float(t))
+    assert T == pytest.approx(240.0, abs=0.01)
+    assert sup._lagged_T(None, 1300.0) is None

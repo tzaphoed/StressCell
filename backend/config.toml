@@ -161,6 +161,8 @@ frequency_Hz = 1000.0
 excitation_Vrms = 1.0
 ah_average = 4            # AH 2700A: Mittelung AVERAGE 0..15 (größer = länger, ruhiger). Messzeit im Gerätecheck (ms) unter 1000 halten.
                           # Leer lassen (Zeile löschen), wenn die Software die Mittelung nicht anfassen soll
+T_lag_s = 0.0             # Nachlauf des Kraftsensors gegen das Zellthermometer in s. 0 = aus. Bestimmen: im Sweep T anhalten,
+                          # D fest lassen; die Zeit, in der F 63 % des Wegs zurückläuft, ist T_lag_s
 calibration = "FC100_0260.toml"   # deine Zelle, Blatt 0260-FC100-b. cell_example.toml ist die lineare Testzelle
 
 [instruments]

@@ -320,7 +320,7 @@ class Interpreter:
     def op_tare(self, st):
         c = self.c
         s = c.fresh()
-        T = s.get("T_sample", s.get("T"))         # mit Zellthermometer dessen Temperatur, wie die Kraft
+        T = s.get("T_force", s.get("T_sample", s.get("T")))   # dieselbe Temperatur wie die Kraft
         if s.get("C_pF") is None or T is None:
             raise StepError("tare: no capacitance or temperature reading")
         lim = self.lim

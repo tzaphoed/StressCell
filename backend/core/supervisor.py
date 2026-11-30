@@ -109,6 +109,8 @@ class Supervisor:
         self.on_guard_abort = lambda reason: None
         self.G_table: list[tuple] = []   # (T, dF/dD, D) aus measure_gain, D darf fehlen
         self._errors: dict[str, str] = {}  # letzter Lesefehler je Gerät, für Meldungen mit Grund
+        self._T_lag: float | None = None  # Temperatur des Kraftsensors, nachlaufend (capacitance.T_lag_s)
+        self._T_lag_t: float | None = None
         self._F_hist: list[float] = []   # letzte Kraftwerte: Mittelwert, solange die Anregung die Kraft schwingen lässt
         self._gain_file = None           # gespeichert, damit ein Neustart die Messungen nicht verliert
         self._T_prev = None
@@ -366,7 +368,10 @@ class Supervisor:
         self._update_cell(s, now)
         # Kraft und Thermokraft mit der Temperatur der Zelle, wenn es ein Zellthermometer gibt
         s["T_sample"] = s["T_cell"] if s["T_cell"] is not None else s["T"]
-        s["F"] = self.cal.force_from_C(s["C_pF"], s["T_sample"])
+        # Der Kraftsensor hinkt dem Zellthermometer beim Sweepen nach. Sein Nullpunkt ändert sich bei 250 K
+        # um etwa 0,5 N/K: ohne Nachlauf misst er im Sweep eine Kraft, die es nicht gibt.
+        s["T_force"] = self._lagged_T(s["T_sample"], now)
+        s["F"] = self.cal.force_from_C(s["C_pF"], s["T_force"])
         s["F_ctrl"] = self._smoothed_F(s["F"])
         s["stress_MPa"] = s["F"] / self.area if s["F"] is not None else None
         if s["T"] is not None:
@@ -432,6 +437,17 @@ class Supervisor:
         else:
             self._edges.discard(key)
             self.alarms.clear(key)
+
+    def _lagged_T(self, T, now):
+        """Tiefpass erster Ordnung mit capacitance.T_lag_s. 0 = Zellthermometer direkt."""
+        tau = float(self.cfg.get("capacitance", {}).get("T_lag_s", 0.0) or 0.0)
+        if T is None or tau <= 0 or self._T_lag is None or self._T_lag_t is None:
+            self._T_lag, self._T_lag_t = T, now
+            return T
+        dt = max(0.0, now - self._T_lag_t)
+        self._T_lag += (T - self._T_lag) * (1.0 - math.exp(-dt / tau))
+        self._T_lag_t = now
+        return self._T_lag
 
     def _smoothed_F(self, F):
         """Mit laufender Anregung sieht die AH die Kraftschwingung als Streuung (bis ±F_ac). Regler und
