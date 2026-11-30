@@ -108,6 +108,7 @@ class Supervisor:
         self.history: list[dict] = []
         self.on_guard_abort = lambda reason: None
         self.G_table: list[tuple] = []   # (T, dF/dD, D) aus measure_gain, D darf fehlen
+        self._errors: dict[str, str] = {}  # letzter Lesefehler je Gerät, für Meldungen mit Grund
         self._gain_file = None           # gespeichert, damit ein Neustart die Messungen nicht verliert
         self._T_prev = None
         self._F_prev = None
@@ -201,9 +202,14 @@ class Supervisor:
 
     def _try(self, fn, name):  # noqa: D401
         try:
-            return fn()
+            r = fn()
+            self._errors.pop(name, None)
+            return r
         except Exception as e:
-            log.debug("%s: %s", name, e)
+            msg = f"{type(e).__name__}: {e}"
+            if self._errors.get(name) != msg:
+                log.warning("%s: %s", name, msg)      # jeder neue Fehler einmal im Log
+            self._errors[name] = msg
             return None
 
     def _read(self) -> dict:
@@ -425,6 +431,24 @@ class Supervisor:
             self._edges.discard(key)
             self.alarms.clear(key)
 
+    def _why_no_T(self, s) -> str:
+        """Grund für die fehlende Temperatur, damit niemand raten muss."""
+        if self.inst.cell_thermo is None:
+            return " No cell thermometer configured, no PPMS reading."
+        err = self._errors.get("cell thermometer")
+        if err:
+            return f" Cell thermometer read failed: {err}"
+        raw, R = s.get("T_cell_raw"), s.get("R_cell")
+        if raw is not None:
+            prev = self._Tc_prev[1] if self._Tc_prev else None
+            return (f" Cell temperature {raw:.1f} K rejected as a jump"
+                    + (f" from {prev:.1f} K" if prev is not None else "") + ". Acknowledge to accept it.")
+        if R is not None:
+            curve = getattr(self.inst.cell_thermo, "curve", None)
+            rng = f" (curve {curve.R_range[0]:.4g} ... {curve.R_range[1]:.4g} Ohm)" if curve is not None else ""
+            return f" Cell thermometer gives R = {R:.4g} Ohm but no temperature{rng}."
+        return " Cell thermometer gives neither R nor T."
+
     def forget_T_rejects(self):
         """Nach dem Quittieren: wer hingesehen hat, darf einen Temperatursprung bestätigen."""
         self._T_prev = None
@@ -436,7 +460,7 @@ class Supervisor:
         sf, lim, al = self.safety, self.lim, self.alarms
         now = s["t"]
         if s["T"] is None and sf.T is None and sf.T_cell is None:
-            self._note("stale_T", "No valid temperature: voltage limited to the 300 K window.")
+            self._note("stale_T", "No valid temperature: voltage limited to the 300 K window." + self._why_no_T(s))
         else:
             al.clear("stale_T")
         if abs(sf.dTdt) * 60.0 > lim["T_rate_max"] * 1.2:

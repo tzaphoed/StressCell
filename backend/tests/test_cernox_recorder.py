@@ -369,3 +369,21 @@ def test_curve_extrapolates_only_upward_and_only_when_allowed():
     assert c.T(45.05407) == pytest.approx(265.62577, rel=1e-4)  # am Kurvenende stetig
     assert c.T(30.0) is None                                     # weit darüber: über extrap_max_K
     assert c.T(20000.0) is None                                  # kaltes Ende: nie extrapolieren
+
+
+def test_no_temperature_message_names_the_reason(stack):
+    sup = stack.supervisor
+
+    class Bad:
+        curve = None
+
+        def read(self):
+            raise IOError("VI_ERROR_TMO")
+
+    sup.inst.cell_thermo = Bad()
+    sup._try(sup.inst.cell_thermo.read, "cell thermometer")
+    assert "read failed: OSError: VI_ERROR_TMO" in sup._why_no_T({})
+    sup._errors.clear()
+    sup._Tc_prev = (0.0, 305.0)
+    assert "274.6 K rejected as a jump from 305.0 K" in sup._why_no_T({"T_cell_raw": 274.6})
+    assert "R = 44 Ohm but no temperature" in sup._why_no_T({"R_cell": 44.0})
