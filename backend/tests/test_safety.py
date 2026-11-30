@@ -916,3 +916,19 @@ def test_force_loop_waits_for_the_averaged_reading_and_does_not_ring():
     Fs = _run_loop(hold_s=3.0 + 6)
     assert min(Fs) > -0.5 - 0.15                                   # kein Überschwingen über die Toleranz hinaus
     assert abs(Fs[-1] + 0.5) <= 0.1
+
+
+def test_force_loop_stops_when_it_rings_up():
+    from core.control import ForceLoop
+    cfg = {"G0_N_per_V": 0.5, "G_min": 0.02, "G_max": 5.0, "lambda": 0.5, "stall_V": 300.0, "stall_N": 0.6,
+           "against_V": 400.0, "max_step_V": 20.0, "settle_V": 0.5, "default_tol_N": 0.1}
+    fl = ForceLoop(cfg)
+    fl.start(-0.5, 0.1)
+    D, hist = 0.0, []
+    for t in range(300):                                            # alte Fassung: kein Warten, Anzeige hinkt 6 Takte
+        hist = (hist + [0.2 * D])[-6:]
+        new = fl.step(sum(hist) / len(hist), D, D, 0.0)
+        if fl.fault:
+            break
+        D = new if new is not None else D
+    assert fl.fault and "oscillates" in fl.fault

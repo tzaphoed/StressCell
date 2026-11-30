@@ -37,6 +37,9 @@ class ForceLoop:
         self._F_start = None
         self._travel = 0.0
         self._t_arrive = None
+        self._peaks: list[float] = []
+        self._seg_sign: float | None = None
+        self._seg_peak = 0.0
 
     def start(self, target: float, tol: float | None = None, G: float | None = None):
         if not math.isfinite(float(target)):
@@ -50,6 +53,9 @@ class ForceLoop:
         self._F_start = None
         self._travel = 0.0
         self._t_arrive = None
+        self._peaks: list[float] = []
+        self._seg_sign: float | None = None
+        self._seg_peak = 0.0
         if G is not None and math.isfinite(G) and G > 0:
             # gemessenes dF/dD als Startwert: ein zu kleines G gibt zu große Schritte und Schwingen
             self.G = min(self.c["G_max"], max(self.c["G_min"], float(G)))
@@ -102,6 +108,18 @@ class ForceLoop:
                 if self.fault:
                     return None
         if abs(self.error) <= 0.5 * self.tol:
+            return None
+        # Aufschwingen: je Halbwelle (gleiches Vorzeichen des Fehlers) den größten Fehler merken.
+        # Drei Halbwellen hintereinander mit wachsender Spitze = der Regler schwingt sich auf.
+        if self._seg_sign is not None and self.error * self._seg_sign < 0:
+            self._peaks = (self._peaks + [self._seg_peak])[-3:]
+            self._seg_peak = 0.0
+        self._seg_sign = 1.0 if self.error > 0 else -1.0
+        self._seg_peak = max(self._seg_peak, abs(self.error))
+        p = self._peaks
+        if len(p) == 3 and p[0] < p[1] < p[2] and p[2] > 2.0 * self.tol:
+            self.fault = (f"Force loop oscillates with growing amplitude ({p[2]:.2f} N): "
+                          "lower lambda or raise hold_s in [force_loop].")
             return None
         self._F_ref, self._D_ref = F, D_set
         self._t_arrive = None
