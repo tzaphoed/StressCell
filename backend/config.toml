@@ -110,7 +110,7 @@ time_constant_s = 1.0
 preamp_gain = 1.0         # Vorverstärker vor dem Lock-in (SR560), GENAU wie am Gerät. 1 = Thermoelement direkt am SR830
 preamp_lowpass_Hz = 0.0   # Tiefpass am SR560, genau wie am Gerät (0 = aus/FLAT oder ohne SR560). Wird herausgerechnet
 preamp_lowpass_dB = 12    # 6 oder 12 dB/oct am SR560
-tc_sign = 1.0             # Polung Thermoelement + SR560: so, dass Zug weit weg vom Übergang KÜHLT (thermoelastisch, alpha > 0)
+tc_sign = -1.0            # 30.11.: bei 270 K Phase 0°, also Polung umgekehrt. Polung Thermoelement + SR560: so, dass Zug weit weg vom Übergang KÜHLT (thermoelastisch, alpha > 0)
 bridge_guard_frac = 0.03  # mit AH-Brücke: Detektion nicht näher als 3 % an k x 1 kHz
 G_drive_tol_V = 10.0      # dF/dD gilt nur bis so weit vom Offset, an dem es gemessen wurde
 auto_sensitivity = true   # SR830: Messbereich selbst nachführen, NUR solange StressCell die Anregung führt (AC an)
