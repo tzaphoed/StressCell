@@ -61,6 +61,7 @@ def put(src, dst):
 
 
 put("backend/config.toml", "backend/config.toml")
+put("backend/config.toml", "backend/config.default.toml")   # Vorlage: zeigt, was eine alte Config nicht hat
 put("frontend/renderer", "frontend/renderer")
 put("calibrations", "calibrations")
 put("sequences", "sequences")

@@ -127,3 +127,13 @@ def test_settings_refused_under_voltage(api_file):
     finally:
         sup.voltage_now = real          # sonst wartet das Herunterfahren auf 0 V, das nie kommt
     assert r.status_code == 409 and "0 V" in r.json()["detail"]
+
+
+def test_missing_keys_against_template(tmp_path):
+    from core.config import missing_keys
+    t = tmp_path / "config.default.toml"
+    t.write_text('[mode]\nsimulate = true\nread_only = false\n[cell_thermometer]\nextrapolate_to_K = 320.0\n'
+                 '[ac]\nauto_sensitivity = true\n[ac.lockin_input]\ncoupling = "AC"\n[paths]\ndata_dir = "x"\n')
+    cfg = {"mode": {"simulate": False, "read_only": True}, "cell_thermometer": {}, "ac": {}, "paths": {"config": t}}
+    assert missing_keys(cfg, t) == ["[cell_thermometer] extrapolate_to_K", "[ac] auto_sensitivity", "[ac] lockin_input"]
+    assert missing_keys(cfg, tmp_path / "none.toml") == []

@@ -37,6 +37,14 @@ def checklist(st) -> list[dict]:
     else:
         out.append(_item("mode", "Betriebsart", OK, "Echte Geräte, Schreiben erlaubt.", "", "Erster Kontakt"))
 
+    from .config import missing_keys
+    miss = missing_keys(cfg)
+    if miss:
+        out.append(_item("config_keys", "Config vollständig", WARN,
+                         "Fehlt gegenüber dieser Version: " + ", ".join(miss[:12]) + (" …" if len(miss) > 12 else ""),
+                         "Eine alte config.toml in eine neue Version kopiert? Die fehlenden Zeilen aus "
+                         "backend/config.default.toml übernehmen, sonst gelten Vorgaben im Code.", "Konfiguration"))
+
     if not mode.get("ppms_read", True):
         out.append(_item("ppms", "PPMS", WARN, "PPMS-Daten aus: keine Temperatur, keine Kammer.",
                          "Die Software rechnet dann mit dem engsten Fenster: 300 K und Kammer unbekannt, "

@@ -24,6 +24,29 @@ def load_config(path: str | os.PathLike | None = None) -> dict:
     return cfg
 
 
+def missing_keys(cfg: dict, template: Path | None = None) -> list[str]:
+    """Einträge, die die mitgelieferte Vorlage hat und die Config nicht (alte Config in neue Version kopiert).
+    Vorlage: config.default.toml neben config.toml."""
+    template = template or Path(cfg["paths"]["config"]).parent / "config.default.toml"
+    try:
+        with open(template, "rb") as f:
+            ref = tomllib.load(f)
+    except OSError:
+        return []
+
+    out = []
+
+    def walk(r, c, prefix):
+        for k, v in r.items():
+            name = f"{prefix}{k}"
+            if k not in c:
+                out.append(f"[{prefix.rstrip('.')}] {k}" if prefix else f"[{k}]")
+            elif isinstance(v, dict) and isinstance(c.get(k), dict):
+                walk(v, c[k], name + ".")
+    walk({k: v for k, v in ref.items() if k not in ("paths", "sim")}, cfg, "")
+    return out
+
+
 def resolve_paths(cfg: dict, root: Path) -> None:
     for key in ("data_dir", "log_dir", "calibration_dir", "sequence_dir"):
         p = Path(os.path.expandvars(os.path.expanduser(str(cfg["paths"][key]))))

@@ -142,7 +142,7 @@ def main():
             if ct.get("calibration") and cp.is_file():
                 curve = probe(f"load {cp.name}", lambda: Curve.load(cp))
                 if curve is not None:
-                    curve.extrap_max_K = float(ct.get("extrapolate_to_K", 0) or 0)
+                    curve.extrap_max_K = float(ct.get("extrapolate_to_K", 320.0) or 0)
                     out(f"  file: sensor {curve.model or '?'}, serial {curve.serial or '?'}, "
                         f"{curve.T_range[0]:g} ... {curve.T_range[1]:g} K")
                     if info and info.get("serial") and curve.serial and info["serial"] != curve.serial:
@@ -171,6 +171,12 @@ def main():
         if not cal.verified:
             out("  note verified = false: the force loop stays locked on real instruments")
 
+    from core.config import missing_keys
+    miss = missing_keys(cfg)
+    if miss:
+        out("\n[configuration] entries missing compared with config.default.toml (old config copied?)")
+        for m in miss:
+            out(f"  - {m}")
     out("\n[configuration] open points")
     for f in config_findings(cfg) or ["none found"]:
         out(f"  - {f}")
