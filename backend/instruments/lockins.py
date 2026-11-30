@@ -132,6 +132,7 @@ class SR830(LockIn):
         wie es ist."""
         if not self._configured:
             self.io.write("FMOD 1" if self._reference == "internal" else "FMOD 0")
+            self.io.write("PHAS 0")                   # theta_stack setzt Phasenversatz 0 voraus (kein +90°, kein Auto-Phase)
             sr830_setup(self.io, self._input)
             self._configured = True
 
@@ -244,6 +245,7 @@ class Detector(LockIn):
         if self.model == "sr830" and not self._configured:
             self.io.write("FMOD 0")
             self.io.write("RSLP 1")                   # REF IN auf TTL, steigende Flanke (TTL OUT des ersten)
+            self.io.write("PHAS 0")
             sr830_setup(self.io, self._input)
             self._configured = True
         if self.model == "sr830":

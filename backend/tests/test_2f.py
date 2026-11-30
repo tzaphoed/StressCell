@@ -138,7 +138,7 @@ def test_sr830_leaves_device_alone_until_stresscell_drives():
     li.range.after_read(1e-9)                                   # AC nicht von StressCell: kein Bereichswechsel
     assert not any(c.startswith(("SENS ", "ICPL", "FMOD")) for c in io.log)
     li.set_drive(10.0, 0.5)                                     # "AC an"
-    assert "FMOD 1" in io.log and "ICPL 0" in io.log and li.range.armed
+    assert "FMOD 1" in io.log and "PHAS 0" in io.log and "ICPL 0" in io.log and li.range.armed
     li.set_drive(10.0, 0.0)                                     # "AC aus"
     assert not li.range.armed
 
