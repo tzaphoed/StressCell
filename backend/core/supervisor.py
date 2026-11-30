@@ -564,16 +564,17 @@ class Supervisor:
         self._T_held = False
 
         # Kraftgrenze: vom Istwert aus, sonst läuft die Rampe mit Guard-Tempo weiter in die Überkraft
-        over = F is not None and abs(F) > lim["force_max_N"]
-        self._edge("overforce", over, f"|F| = {abs(F or 0.0):.2f} N above {lim['force_max_N']} N.", "force limit")
+        Fr = s["F"]                                   # Kraftgrenze am Rohwert: Spitzen der AC-Kraft zählen
+        over = Fr is not None and abs(Fr) > lim["force_max_N"]
+        self._edge("overforce", over, f"|F| = {abs(Fr or 0.0):.2f} N above {lim['force_max_N']} N.", "force limit")
         if over and target is None and Dn is not None:
             Dset = vt - vc
-            if F * (Dset - Dn) < 0:
+            if Fr * (Dset - Dn) < 0:
                 pass                       # die laufende Rampe baut die Kraft schon ab, auch nach STOP
-            elif F * Dn > 0 or abs(Dset - Dn) > 0.1:
+            elif Fr * Dn > 0 or abs(Dset - Dn) > 0.1:
                 # Drive erzeugt die Kraft: zurück. Sonst nur eine Rampe anhalten, die sie vergrößert.
                 # Bei thermischer Kraft und D = 0 gibt es nichts zu tun: nicht gegenschieben.
-                D = 0.9 * Dn if F * Dn > 0 else Dn
+                D = 0.9 * Dn if Fr * Dn > 0 else Dn
                 dc = dc_channels(sf.inst.supply)
                 if dc == ("compression",):
                     target = (0.0, -D)
