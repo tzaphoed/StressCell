@@ -171,13 +171,20 @@ class Keithley2400Channel(SoftRampSource):
 
     PROT_LEVELS = (20, 40, 60, 80, 100, 120, 160)    # V-Source Protection des 2400, darüber NONE
 
-    def __init__(self, io, compliance_A=6e-3, terminals=None, protection_V=None):
+    def __init__(self, io, compliance_A=6e-3, terminals=None, protection_V=None, current_every_s=0.0):
         super().__init__()
         self.io = io
         io.write("*CLS")
         select_terminals(io, terminals)
         io.write(":SOUR:FUNC VOLT")
-        io.write(":SOUR:VOLT:RANG 200")
+        # Mit Schutz bis 20 V reicht der 20-V-Bereich (bis 21 V): Auflösung 0,5 mV statt 5 mV,
+        # entsprechend weniger Rauschen am Druckstapel. Sonst 200 V.
+        self.range_V = 20.0 if protection_V and float(protection_V) <= 20 else 200.0
+        io.write(f":SOUR:VOLT:RANG {self.range_V:g}")
+        # Jede Strommessung ist eine Messung im Gerät. Seltener lesen = weniger Störung am Ausgang
+        self.current_every_s = float(current_every_s or 0.0)
+        self._I = None
+        self._I_t = -1e18
         if protection_V:
             # Grenze im Gerät: hält auch, wenn die Software abstürzt. Nächste Stufe >= Wunsch.
             lvl = next((v for v in self.PROT_LEVELS if v >= float(protection_V)), None)
@@ -205,10 +212,20 @@ class Keithley2400Channel(SoftRampSource):
     def _out_q(self):
         return bool(int(float(self.io.query(":OUTP?"))))
 
+    def set_voltage(self, volts):
+        if abs(float(volts)) > 1.05 * self.range_V:
+            raise IOError(f"{float(volts):g} V beyond the {self.range_V:g} V range of the Keithley")
+        super().set_voltage(volts)
+
     def current(self):
         if not self.output():
+            self._I = None
             return 0.0
-        return float(self.io.query(":READ?").split(",")[1])
+        now = time.monotonic()
+        if self._I is None or now - self._I_t >= self.current_every_s:
+            self._I = float(self.io.query(":READ?").split(",")[1])
+            self._I_t = now
+        return self._I
 
     def close(self):
         super().close()

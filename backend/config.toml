@@ -239,6 +239,7 @@ model = "keithley2400"    # keithley2400 | keithley2410 | keithley2420 | keithle
 address = "GPIB0::24::INSTR"
 channel = 1               # keithley2600: "a" oder "b", b2900: 1 oder 2
 compliance_A = 6e-3       # Hardware-Strombegrenzung der SMU
+current_every_s = 5.0     # Keithley 2400: Strom nur alle 5 s messen (jede Messung stört den Ausgang). 0 = jeder Takt
 series_R_ohm = 15000.0    # R1 in der Anschlussbox, wie im RP100
 bleeder_R_ohm = 9.5e5     # gemessen: 950 kOhm
 bleeder_fitted = true     # eingebaut, 950 kOhm gemessen

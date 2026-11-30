@@ -397,3 +397,28 @@ def test_measure_gain_refuses_a_step_inside_the_hysteresis(split_stack):
     with pytest.raises(Exception, match="implausibly small|does not follow"):
         run_steps(st, {"op": "measure_gain", "step": 2, "settle": 5})
     assert st.supervisor.G_table == []
+
+
+def test_keithley2400_uses_20V_range_with_20V_protection():
+    io = IO({":SOUR:VOLT?": "0.0", ":OUTP?": "0", ":SOUR:VOLT:PROT?": "+2.000000E+01"})
+    ch = sources.Keithley2400Channel(io, 6e-3, protection_V=20)
+    ch._stop.set()
+    assert ":SOUR:VOLT:RANG 20" in io.log and ":SOUR:VOLT:RANG 200" not in io.log
+    ch.set_voltage(-8.0)
+    with pytest.raises(IOError):
+        ch.set_voltage(-25.0)                         # außerhalb des 20-V-Bereichs
+
+
+def test_keithley2400_reads_current_only_every_n_seconds(monkeypatch):
+    io = IO({":SOUR:VOLT?": "0.0", ":OUTP?": "1", ":READ?": "5.0,2.0E-6"})
+    ch = sources.Keithley2400Channel(io, 6e-3, current_every_s=5.0)
+    ch._stop.set()
+    t = [100.0]
+    monkeypatch.setattr(sources.time, "monotonic", lambda: t[0])
+    assert ch.current() == pytest.approx(2e-6)
+    n = io.log.count(":READ?")
+    t[0] += 2.0
+    assert ch.current() == pytest.approx(2e-6) and io.log.count(":READ?") == n
+    t[0] += 4.0
+    ch.current()
+    assert io.log.count(":READ?") == n + 1
