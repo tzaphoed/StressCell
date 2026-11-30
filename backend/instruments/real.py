@@ -38,6 +38,21 @@ class Visa:
         self.dev.read_termination = read_termination
         self.dev.write_termination = write_termination
         self.lock = threading.Lock()
+        if str(address).upper().startswith("GPIB"):
+            # Selected Device Clear: leert den Ausgabepuffer. Sonst liegt dort noch eine ungelesene Antwort
+            # vom letzten Programm (z. B. *IDN? vom Gerätecheck) und wird als Antwort auf die nächste Frage gelesen.
+            # Ändert keine Einstellung und keinen Ausgang.
+            try:
+                self.dev.clear()
+            except Exception:
+                pass
+
+    def clear(self):
+        with self.lock:
+            try:
+                self.dev.clear()
+            except Exception:
+                pass
 
     def write(self, cmd):
         with self.lock:

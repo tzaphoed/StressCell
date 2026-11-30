@@ -63,10 +63,27 @@ class AutoRange:
 
     def __init__(self, io, enabled=True, hold=60):
         self.io, self.enabled, self.hold = io, enabled, hold
-        self.i = int(float(io.query("SENS?"))) if enabled else None
+        self.i = self._read_sens() if enabled else None
+        if enabled and self.i is None:
+            self.enabled = False             # lieber ohne Bereichswahl als ein Programm, das nicht startet
         self.floor, self._floor_left = 0, 0
         self.overload = False
         self.armed = False               # nur wenn StressCell die Anregung führt: sonst am Gerät nichts umschalten
+
+    def _read_sens(self):
+        """SENS? lesen. Eine fremde Antwort im Puffer (z. B. *IDN?) einmal wegräumen und neu fragen."""
+        for attempt in range(2):
+            try:
+                v = int(float(self.io.query("SENS?")))
+                if 0 <= v < len(SR830_SENS):
+                    return v
+            except (ValueError, TypeError):
+                pass
+            if hasattr(self.io, "clear"):
+                self.io.clear()
+        import logging
+        logging.getLogger("stresscell.lockins").warning("SR830: SENS? unreadable, automatic sensitivity off")
+        return None
 
     def after_read(self, R):
         if not self.enabled or not self.armed:

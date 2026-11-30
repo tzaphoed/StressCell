@@ -150,3 +150,32 @@ def test_init_cap_keeps_lockin_when_configure_on_start_is_false(cfg):
     st.world.ac_V, st.world.ac_f = 0.7, 3.7                      # von Hand am Gerät eingestellt
     st.init_cap()
     assert st.world.ac_V == 0.7                                 # StressCell hat SINE OUT nicht angefasst
+
+
+def test_autorange_survives_a_stale_reply_in_the_buffer():
+    from instruments.lockins import AutoRange
+
+    class IO(_IO):
+        def __init__(self):
+            super().__init__(sens=12)
+            self.stale = ["Stanford_Research_Systems,SR830,s/n42768,ver1.07"]
+            self.cleared = 0
+
+        def query(self, c):
+            if self.stale:
+                return self.stale.pop(0)                         # alte Antwort auf *IDN?
+            return super().query(c)
+
+        def clear(self):
+            self.cleared += 1
+
+    io = IO()
+    ar = AutoRange(io, True)
+    assert ar.i == 12 and ar.enabled and io.cleared == 1
+
+    class Junk(_IO):
+        def query(self, c):
+            return "garbage"
+
+    ar = AutoRange(Junk(), True)                                 # nie lesbar: ohne Bereichswahl weiter, kein Absturz
+    assert not ar.enabled
