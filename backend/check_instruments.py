@@ -136,8 +136,10 @@ def main():
                         out("  WARNING autoscan is on: readings of the cell channel get old between scans")
                 except (AttributeError, ValueError, TypeError):
                     pass
+            software = ct.get("curve_in", "device") == "software"
+            label = "read (device curve, NOT used: curve_in = software)" if software else "read (device curve, used)"
             for _ in range(3):
-                probe("read (device curve)", ls.read)
+                probe(label, ls.read)
             cp = cfg["paths"]["calibration_dir"] / ct.get("calibration", "")
             if ct.get("calibration") and cp.is_file():
                 curve = probe(f"load {cp.name}", lambda: Curve.load(cp))
@@ -147,8 +149,14 @@ def main():
                         f"{curve.T_range[0]:g} ... {curve.T_range[1]:g} K")
                     if info and info.get("serial") and curve.serial and info["serial"] != curve.serial:
                         out(f"  WARNING serial in the device ({info['serial']}) differs from the file ({curve.serial})")
-                    probe("read (file curve)", lambda: thermometers.LakeShore(io, ct.get("model", "336"),
-                                                                              ct.get("input", "A"), curve).read())
+                    r = probe("read (file curve" + (", USED by StressCell)" if software else ", not used)"),
+                              lambda: thermometers.LakeShore(io, ct.get("model", "336"), ct.get("input", "A"), curve).read())
+                    if software and r is not None:
+                        if r.get("T_cell") is None:
+                            out(f"  WARNING no temperature from the file curve at {r.get('R_cell')} Ohm: outside "
+                                f"{curve.R_range[0]:.4g} ... {curve.R_range[1]:.4g} Ohm (extended to {curve.extrap_max_K:g} K)")
+                        else:
+                            out(f"  -> StressCell will use T_cell = {r['T_cell']:.2f} K")
             else:
                 out(f"  note no curve file {cp.name} in calibrations/: cannot compare with the device curve")
 
