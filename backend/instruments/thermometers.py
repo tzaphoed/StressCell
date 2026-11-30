@@ -23,13 +23,16 @@ class LakeShore:
 
     def __init__(self, io, model="336", input="A", curve=None):
         self.io, self.model, self.inp, self.curve = io, str(model), str(input), curve
+        self.last_reply = None           # letzte Rohantwort, für Meldungen
         self.bridge = self.model in ("370", "372")     # Widerstandsbrücken: RDGR?/RDGK?, Kurve über INSET?
 
     def identify(self):
         return self.io.query("*IDN?")
 
     def _q(self, cmd):
-        v = float(self.io.query(cmd).strip().split(",")[0])
+        raw = self.io.query(cmd)
+        self.last_reply = (cmd, raw)
+        v = float(raw.strip().split(",")[0])
         return v
 
     def read(self):

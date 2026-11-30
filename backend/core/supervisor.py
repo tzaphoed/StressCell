@@ -447,6 +447,10 @@ class Supervisor:
             curve = getattr(self.inst.cell_thermo, "curve", None)
             rng = f" (curve {curve.R_range[0]:.4g} ... {curve.R_range[1]:.4g} Ohm)" if curve is not None else ""
             return f" Cell thermometer gives R = {R:.4g} Ohm but no temperature{rng}."
+        last = getattr(self.inst.cell_thermo, "last_reply", None)
+        if last:
+            return (f" Cell thermometer gives neither R nor T: it answered {last[1]!r} to {last[0]}. "
+                    "0 means overload or no reading at that input: check the sensor type, range and wiring at the device.")
         return " Cell thermometer gives neither R nor T."
 
     def forget_T_rejects(self):
