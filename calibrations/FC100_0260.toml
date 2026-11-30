@@ -15,7 +15,7 @@
 [cell]
 serial = "FC100 #0260"
 sheet = "0260-FC100-b, QA 2024-10-02"
-verified = false
+verified = true                # 30.11.2026: vom Nutzer mit dem Papierblatt verglichen, alle Werte stimmen
 
 [force]
 model = "razorbill"

@@ -20,7 +20,7 @@ def cal(tmp_path):
 
 def test_loads_razorbill_model(cal):
     assert isinstance(cal, RazorbillCalibration)
-    assert not cal.verified                      # vom Foto abgeschrieben: erst prüfen
+    assert cal.verified                          # 30.11.2026 vom Nutzer mit dem Papierblatt verglichen
 
 
 def test_sheet_values_at_290K(cal):
