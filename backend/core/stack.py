@@ -49,7 +49,8 @@ class Stack:
         c = self.cfg["capacitance"]
         self.safety.configure_cap(c["frequency_Hz"], c["excitation_Vrms"])
         a = self.cfg.get("ac", {})
-        if self.inst.lockin is not None and a.get("enabled", False) and not self.safety.read_only:
+        if self.inst.lockin is not None and a.get("enabled", False) and not self.safety.read_only \
+                and a.get("configure_on_start", True):
             self.inst.lockin.set_drive(a["f_min_Hz"], 0.0)     # was vor einem Neustart lief, endet hier
             self.inst.lockin.set_detection(a["harmonic"], a["time_constant_s"])
             if getattr(self.inst, "lockin2", None) is not None:

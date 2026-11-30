@@ -152,9 +152,9 @@ def test_sr830_drive_with_rc_chain():
     io = IO({"SNAP? 1,2,3,4": "1e-7,2e-7,2.236e-7,63.4", "FREQ?": "21.0"})
     chain = AcChain(1.414, 680.0 + 50.0, 3.1e-6)
     d = lockins.SR830(io, chain)
-    assert "OUTX 1" in io.log and "FMOD 1" in io.log
-    io.log.clear()
+    assert io.log == ["OUTX 1"]                                 # beim Start nichts umschalten
     d.set_drive(100.0, 1.0)
+    assert "FMOD 1" in io.log                                   # erst mit der ersten Anregung
     v = float(io.log[-1].split()[1])
     assert v == pytest.approx(chain.out_rms(100.0, 1.0), abs=1e-3) and v > 1.0 / 1.414
     io.log.clear()
@@ -178,9 +178,9 @@ def test_generator_external_reference_lowers_before_raising_frequency():
     gen = lockins.FunctionGenerator(gio, "33500b", vlimit_peak=3.0)
     assert "OUTP:LOAD INF" in gio.log and "VOLT:LIM:STAT ON" in gio.log and "OUTP:SYNC ON" in gio.log
     det = lockins.SR830(lio, AcChain(1.414), reference="external")
-    assert "FMOD 0" in lio.log
     d = lockins.ExternalRefDrive(gen, det, AcChain(1.414))
     d.set_drive(21.0, 2.0)
+    assert "FMOD 0" in lio.log
     gio.log.clear()
     d.set_drive(500.0, 0.5)
     assert gio.log[:2] == ["FREQ 21.000000", "VOLT 0.35361"]    # erst leiser bei alter Frequenz

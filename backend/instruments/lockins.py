@@ -66,9 +66,11 @@ class AutoRange:
         self.i = int(float(io.query("SENS?"))) if enabled else None
         self.floor, self._floor_left = 0, 0
         self.overload = False
+        self.armed = False               # nur wenn StressCell die Anregung führt: sonst am Gerät nichts umschalten
 
     def after_read(self, R):
-        if not self.enabled:
+        if not self.enabled or not self.armed:
+            self.overload = False
             return
         st = int(float(self.io.query("LIAS?")))       # Bit 0 Eingang/Reserve, 1 Filter, 2 Ausgang: Overload seit letzter Abfrage
         self.overload = bool(st & 0b111)
@@ -103,9 +105,18 @@ class SR830(LockIn):
         self.vrms_max = float(vrms_max)
         self.v = 0.0
         io.write(f"OUTX {1 if gpib else 0}")             # Antworten an die richtige Schnittstelle
-        io.write("FMOD 1" if reference == "internal" else "FMOD 0")
-        sr830_setup(io, input_settings)
+        self._reference = reference
+        self._input = input_settings
+        self._configured = False
         self.range = AutoRange(io, auto_sens)
+
+    def _configure(self):
+        """Erst bei der ersten Aktion aus StressCell (AC an, Lock-in setzen): beim Start bleibt das Gerät,
+        wie es ist."""
+        if not self._configured:
+            self.io.write("FMOD 1" if self._reference == "internal" else "FMOD 0")
+            sr830_setup(self.io, self._input)
+            self._configured = True
 
     def identify(self):
         return self.io.query("*IDN?")
@@ -114,10 +125,13 @@ class SR830(LockIn):
         if V_stack_peak == 0.0:
             self.io.write(f"SLVL {self.VRMS_MIN:.3f}")
             self.v = 0.0
+            self.range.armed = False
             return
         v = self.chain.out_rms(frequency_Hz, V_stack_peak)
         if not self.VRMS_MIN <= v <= self.vrms_max:
             raise ValueError(f"SR830: {v:.4f} V rms outside {self.VRMS_MIN} ... {self.vrms_max}")
+        self._configure()
+        self.range.armed = True
         if v < self.v:
             self.io.write(f"SLVL {v:.3f}")              # erst runter, dann die höhere Frequenz
         self.io.write(f"FREQ {frequency_Hz:.4f}")
@@ -125,6 +139,7 @@ class SR830(LockIn):
         self.v = v
 
     def set_detection(self, harmonic, time_constant_s):
+        self._configure()
         self.io.write(f"HARM {int(harmonic)}")
         self.io.write(f"OFLT {_nearest(self.TAU, time_constant_s)}")
 
@@ -193,11 +208,9 @@ class Detector(LockIn):
     def __init__(self, io, model="sr830", input_settings=None, auto_sens=False):
         self.io, self.model = io, model
         self.range = None
+        self._input, self._configured = input_settings, False
         if model == "sr830":
             io.write("OUTX 1")
-            io.write("FMOD 0")
-            io.write("RSLP 1")                       # REF IN auf TTL, steigende Flanke (TTL OUT des ersten)
-            sr830_setup(io, input_settings)
             self.range = AutoRange(io, auto_sens)
         elif model in ("sr860", "sr865"):
             io.write("RSRC 1")
@@ -211,6 +224,11 @@ class Detector(LockIn):
         raise IOError("the detection lock-in never drives")
 
     def set_detection(self, harmonic, time_constant_s):
+        if self.model == "sr830" and not self._configured:
+            self.io.write("FMOD 0")
+            self.io.write("RSLP 1")                   # REF IN auf TTL, steigende Flanke (TTL OUT des ersten)
+            sr830_setup(self.io, self._input)
+            self._configured = True
         if self.model == "sr830":
             self.io.write(f"HARM {int(harmonic)}")
             self.io.write(f"OFLT {_nearest(SR830.TAU, time_constant_s)}")
@@ -295,6 +313,8 @@ class ExternalRefDrive(LockIn):
         v = self.chain.out_rms(frequency_Hz, V_stack_peak)
         if not 0.0 < v <= self.vrms_max:
             raise ValueError(f"generator: {v:.4f} V rms outside 0 ... {self.vrms_max}")
+        if hasattr(self.det, "_configure"):
+            self.det._configure()                      # Lock-in auf externe Referenz, erst jetzt
         if v < self.v and self.f is not None:
             self.gen.apply(self.f, v)                  # erst bei alter Frequenz leiser
         self.gen.apply(frequency_Hz, v)

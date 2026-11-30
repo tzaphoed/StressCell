@@ -229,6 +229,9 @@ class Supervisor:
             sm = self._try(self.inst.sample.read, "sample") or {}
             s["sample"] = sm
         if self.inst.lockin is not None:
+            rng = getattr(self.inst.lockin, "range", None)
+            if rng is not None:
+                rng.armed = bool(self.safety.ac_V)        # Messbereich nur nachführen, wenn StressCell die Anregung führt
             li = self._try(self.inst.lockin.read, "lockin") or {}
             if li.get("overload"):
                 # Übersteuerte Werte sind keine Messwerte: nicht als ΔT aufzeichnen. Die Bereichswahl stellt gröber.
@@ -240,8 +243,10 @@ class Supervisor:
             s["lockin_sens_V"] = li.get("sens_V")
             s["f_ac"], s["V_ac"] = self.safety.ac_f, self.safety.ac_V
         if getattr(self.inst, "lockin2", None) is not None:
-            l2 = self._try(self.inst.lockin2.read, "lockin2") or {}
             rng = getattr(self.inst.lockin2, "range", None)
+            if rng is not None:
+                rng.armed = bool(self.safety.ac_V)
+            l2 = self._try(self.inst.lockin2.read, "lockin2") or {}
             if rng is not None and rng.enabled and rng.overload:
                 l2 = {**l2, "X": None, "Y": None, "R": None, "theta": None}
             s.update({"X2": l2.get("X"), "Y2": l2.get("Y"), "R2": l2.get("R"), "theta2": l2.get("theta")})

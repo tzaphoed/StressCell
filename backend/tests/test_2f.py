@@ -28,9 +28,9 @@ class IO:
 def test_detector_sr830_external_reference_and_harmonic():
     io = IO({"SNAP? 1,2,3,4": "1e-8,2e-8,2.24e-8,63", "FREQ?": "42"})
     d = lockins.Detector(io, "sr830")
-    assert io.log[:3] == ["OUTX 1", "FMOD 0", "RSLP 1"]
+    assert io.log == ["OUTX 1"]                                 # beim Start nichts umschalten
     d.set_detection(2, 1.0)
-    assert "HARM 2" in io.log
+    assert io.log[1:3] == ["FMOD 0", "RSLP 1"] and "HARM 2" in io.log
     assert d.read()["f"] == 42.0
     with pytest.raises(IOError):
         d.set_drive(21, 1.0)                     # misst nur, treibt nie
@@ -113,6 +113,7 @@ def test_sr830_autorange_walks_down_and_backs_off_on_overload():
     from instruments.lockins import AutoRange, SR830_SENS
     io = _IO(sens=26)                                           # 1 V, Signal 0,3 µV
     ar = AutoRange(io, True)
+    ar.armed = True                                             # StressCell führt die Anregung
     for _ in range(40):
         ar.after_read(3e-7)
     assert SR830_SENS[ar.i] == pytest.approx(5e-7)               # 0,3 µV liegt bei 60 % von 500 nV: bleibt
@@ -125,3 +126,27 @@ def test_sr830_autorange_walks_down_and_backs_off_on_overload():
     assert SR830_SENS[ar.i] == pytest.approx(1e-6)               # nach Overload nicht gleich wieder feiner
     ar.after_read(0.99e-6)
     assert SR830_SENS[ar.i] == pytest.approx(2e-6)               # über 95 %: gröber
+
+
+def test_sr830_leaves_device_alone_until_stresscell_drives():
+    from instruments import lockins
+    from core.acchain import AcChain
+    io = _IO(sens=17)
+    li = lockins.SR830(io, AcChain(1.414), input_settings={"coupling": "AC"}, auto_sens=True)
+    li.read = lockins.SR830.read.__get__(li)
+    io.log.clear()
+    li.range.after_read(1e-9)                                   # AC nicht von StressCell: kein Bereichswechsel
+    assert not any(c.startswith(("SENS ", "ICPL", "FMOD")) for c in io.log)
+    li.set_drive(10.0, 0.5)                                     # "AC an"
+    assert "FMOD 1" in io.log and "ICPL 0" in io.log and li.range.armed
+    li.set_drive(10.0, 0.0)                                     # "AC aus"
+    assert not li.range.armed
+
+
+def test_init_cap_keeps_lockin_when_configure_on_start_is_false(cfg):
+    from core import stack as sm
+    cfg["ac"]["configure_on_start"] = False
+    st = sm.build(cfg, virtual=True, noise=False, seed=1)
+    st.world.ac_V, st.world.ac_f = 0.7, 3.7                      # von Hand am Gerät eingestellt
+    st.init_cap()
+    assert st.world.ac_V == 0.7                                 # StressCell hat SINE OUT nicht angefasst

@@ -113,7 +113,10 @@ preamp_lowpass_dB = 12    # 6 oder 12 dB/oct am SR560
 tc_sign = 1.0             # Polung Thermoelement + SR560: so, dass Zug weit weg vom Übergang KÜHLT (thermoelastisch, alpha > 0)
 bridge_guard_frac = 0.03  # mit AH-Brücke: Detektion nicht näher als 3 % an k x 1 kHz
 G_drive_tol_V = 10.0      # dF/dD gilt nur bis so weit vom Offset, an dem es gemessen wurde
-auto_sensitivity = true   # SR830: Messbereich (Sensitivity) selbst nachführen. Overload-Werte werden nicht aufgezeichnet
+auto_sensitivity = true   # SR830: Messbereich selbst nachführen, NUR solange StressCell die Anregung führt (AC an)
+configure_on_start = false  # false: beim Start an den Lock-ins nichts umschalten (Eingang, tau, SINE OUT bleiben).
+                          # Eingang, Kopplung, tau und Messbereich setzt StressCell erst bei "AC an" oder "Lock-in setzen".
+                          # true: beim Start SINE OUT auf Minimum und tau nach Config (nach einem Absturz sicherer)
 
 [ac.lockin_input]
 # Setzt die Software beim Start an beiden SR830 (statt am Gerät zu suchen). Tabelle weglassen = am Gerät lassen.

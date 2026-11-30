@@ -42,6 +42,7 @@ def cfg(tmp_path):
     c["mode"].update(ppms_read=True, ppms_control=True, ppms_emergency_hold=True, simulate=True, read_only=False)
     c["instruments"].get("compression", {}).pop("protection_V", None)   # eigener Test, nachgebaute Geräte kennen es nicht
     c["ac"]["gain_verified"] = False                 # Tests prüfen die Sperren selbst, Laborwerte egal
+    c["ac"]["configure_on_start"] = True             # eigener Test für false
     for ch in ("tension", "compression"):
         c["instruments"].get(ch, {})["bleeder_fitted"] = False
     c["instruments"]["lockin2"] = ""
